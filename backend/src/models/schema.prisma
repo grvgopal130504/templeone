@@ -1111,3 +1111,68 @@ model TempleEvent {
   @@index([templeId, date])
   @@map("events")
 }
+
+model Voucher {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  voucherNo      String   @map("voucher_no")
+  type           String
+  date           DateTime @db.Date
+  narration      String
+  lines          Json
+  status         String   @default("DRAFT")
+  createdBy      String   @map("created_by") @db.Uuid
+  approvedBy     String?  @map("approved_by") @db.Uuid
+  journalEntryId String?  @unique @map("journal_entry_id") @db.Uuid
+  reason         String?
+
+  @@unique([templeId, voucherNo])
+  @@index([templeId, status, date])
+  @@map("vouchers")
+}
+
+/// A bank ledger line seen on the bank statement.
+model BankClearing {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lineId    String   @unique @map("line_id") @db.Uuid
+  clearedOn DateTime @map("cleared_on") @db.Date
+  createdBy String   @map("created_by") @db.Uuid
+
+  @@map("bank_transactions")
+}
+
+model BankReconciliation {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bankAccountId    String   @map("bank_account_id") @db.Uuid
+  statementDate    DateTime @map("statement_date") @db.Date
+  statementBalance Decimal  @map("statement_balance") @db.Decimal(18, 2)
+  bookBalance      Decimal  @map("book_balance") @db.Decimal(18, 2)
+  createdBy        String   @map("created_by") @db.Uuid
+
+  @@index([templeId, bankAccountId, statementDate])
+  @@map("bank_reconciliations")
+}
+
+/// Physical cash counted against the Cash in Hand account.
+model CashCount {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  date        DateTime @db.Date
+  counted     Decimal  @db.Decimal(18, 2)
+  bookBalance Decimal  @map("book_balance") @db.Decimal(18, 2)
+  note        String?
+  createdBy   String   @map("created_by") @db.Uuid
+
+  @@index([templeId, date])
+  @@map("cash_transactions")
+}

@@ -1,4 +1,10 @@
 import { useState } from 'react';
+import { CashCounts, Reconciliation, Years } from '@/modules/accounting/Banking';
+import Vouchers from '@/modules/accounting/Vouchers';
+import FormDialog from '@/components/FormDialog';
+import { Button } from '@/components/ui';
+import { api } from '@/services/api';
+import { accountSchema } from '@/validations/accounting';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
 import RequireTemple from '@/components/RequireTemple';
@@ -7,10 +13,13 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { formatDate, formatINR } from '@/utils/format';
 
-function Balances({ temple }) {
-  const { lang } = usePreferences();
+function Balances({ temple, can }) {
+  const { t, lang } = usePreferences();
+  const [adding, setAdding] = useState(false);
   const list = useFetch(`/temples/${temple.id}/accounts`);
   return (
+    <>
+    {can('account:manage') && <div className="flex justify-end"><Button onClick={() => setAdding(true)}>{t('acc.add')}</Button></div>}
     <Loaded state={list}>
       {(rows) => (
         <DataTable rows={rows} columns={[
@@ -21,6 +30,17 @@ function Balances({ temple }) {
         ]} />
       )}
     </Loaded>
+    {adding && (
+      <FormDialog title="acc.add" onClose={() => setAdding(false)} schema={accountSchema} values={{ type: 'EXPENSE' }}
+        fields={[
+          { name: 'code', label: 'acc.code' },
+          { name: 'type', label: 'vch.type', options: ['ASSET', 'LIABILITY', 'INCOME', 'EXPENSE', 'EQUITY'].map((v) => [v, t(`atype.${v}`)]) },
+          { name: 'name', label: 'member.name' },
+          { name: 'nameTa', label: 'temple.nameTa' },
+        ]}
+        onSubmit={async (values) => { await api.post(`/temples/${temple.id}/accounts`, values); setAdding(false); list.reload(); }} />
+    )}
+    </>
   );
 }
 
@@ -43,16 +63,22 @@ function Journal({ temple }) {
   );
 }
 
-function Screen({ temple }) {
+function Screen({ temple, can }) {
   const { t } = usePreferences();
   return (
     <>
       <PageHeader title={t('nav.accounts')} />
-      <Tabs tabs={[['acc.balances', () => <Balances temple={temple} />], ['acc.journal', () => <Journal temple={temple} />]]} />
+      <Tabs tabs={[['acc.balances', () => <Balances temple={temple} can={can} />],
+        ['vch.title', () => <Vouchers temple={temple} can={can} />],
+        ['acc.journal', () => <Journal temple={temple} />],
+        ['rec.title', () => <Reconciliation temple={temple} can={can} />],
+        ['rec.cash', () => <CashCounts temple={temple} can={can} />],
+        ['year.title', () => <Years temple={temple} can={can} />],
+      ]} />
     </>
   );
 }
 
 export default function Accounts() {
-  return <RequireTemple permission="account:read">{(temple) => <Screen temple={temple} />}</RequireTemple>;
+  return <RequireTemple permission="account:read">{(temple, can) => <Screen temple={temple} can={can} />}</RequireTemple>;
 }

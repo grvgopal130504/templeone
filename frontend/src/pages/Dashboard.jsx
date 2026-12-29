@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card } from '@/components/ui';
+import { useTemples } from '@/context/TempleContext';
+import Finance from '@/modules/dashboard/Finance';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { api } from '@/services/api';
@@ -8,6 +10,8 @@ import { formatDateTime } from '@/utils/format';
 export default function Dashboard() {
   const { user } = useAuth();
   const { t } = usePreferences();
+  const { temple, can } = useTemples();
+  const books = temple && can('account:read');
   const [state, setState] = useState({ data: null, failed: false });
 
   const load = useCallback(() => {
@@ -51,7 +55,7 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-          <p className="text-sm text-muted">{t('dash.noFinance')}</p>
+          {books && <Finance key={temple.id} temple={temple} />}
           <Card className="overflow-x-auto">
             <h2 className="mb-3 font-semibold">{t('dash.activity')}</h2>
             {data.activity.length === 0 ? (

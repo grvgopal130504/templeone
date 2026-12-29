@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
-  BookOpen, CalendarDays, Gavel, PiggyBank, ReceiptText, Building2, Coins, Contact, HandCoins, Home, KeyRound, Landmark, LayoutDashboard, LogOut, Menu, Network,
+  BarChart3, BookOpen, CalendarDays, Gavel, PiggyBank, ReceiptText, Building2, Coins, Contact, HandCoins, Home, KeyRound, Landmark, LayoutDashboard, LogOut, Menu, Network,
   PanelLeftClose, PanelLeftOpen, ShieldCheck, UserCog, Users, UsersRound, X,
 } from 'lucide-react';
 import PreferenceControls from '@/components/PreferenceControls';
@@ -25,6 +25,7 @@ const NAV = [
   { to: '/budgets', key: 'nav.budgets', icon: PiggyBank, permission: 'budget:read' },
   { to: '/chit', key: 'nav.chit', icon: Gavel, permission: 'chit:read' },
   { to: '/festivals', key: 'nav.festivals', icon: CalendarDays, permission: 'festival:read' },
+  { to: '/reports', key: 'nav.reports', icon: BarChart3, permission: 'temple:read' },
   { to: '/accounts', key: 'nav.accounts', icon: BookOpen, permission: 'account:read' },
   { to: '/committees', key: 'nav.committees', icon: UsersRound, permission: 'committee:read' },
   { to: '/bank-accounts', key: 'nav.bank', icon: Building2, permission: 'bank:read' },

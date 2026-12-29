@@ -10,8 +10,8 @@ Last updated: 29-12-2026
 | 4 | Expenses, vendors, approvals, budgets | Done (see "Known issues") |
 | 5 | Chit | Done |
 | 6 | Festivals and events | Done |
-| 7 | Full accounting and banking | Not started |
-| 8 | Live dashboard, reports, exports | Not started |
+| 7 | Full accounting and banking | Done |
+| 8 | Live dashboard, reports, exports | Done |
 | 9 | Testing, security hardening, deployment | Not started |
 
 ## Done in Phase 1
@@ -60,6 +60,13 @@ Last updated: 29-12-2026
 ## Done in Phase 6
 - Festivals with budget, sponsors, volunteers, events and a month calendar
 - Receipts and expenses can be tagged to a festival; income against spending; settle and reopen
+
+## Done in Phase 7
+- Added accounts; receipt, payment, contra, journal and opening vouchers with a second-person approval and reversal
+- General ledger, cash book, bank book, bank reconciliation, cash counts, trial balance, income and expenditure, balance sheet, year closing
+
+## Done in Phase 8
+- Dashboard of live figures and charts; 17 reports with PDF, Excel and CSV (formulas neutralised)
 
 ## Verified on 29-12-2026 (Windows 11, Node 24, PostgreSQL 18, Chrome)
 - 73 API tests, 7 component tests, 5 browser tests passed; production build succeeded

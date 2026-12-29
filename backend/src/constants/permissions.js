@@ -15,6 +15,7 @@ export const PERMISSIONS = [
   'expense:read', 'expense:create', 'expense:approve', 'expense:pay', 'expense:configure',
   'budget:read', 'budget:manage', 'budget:approve',
   'festival:read', 'festival:manage', 'festival:settle',
+  'account:manage', 'voucher:create', 'voucher:approve', 'bank:reconcile', 'year:close',
   'chit:read', 'chit:manage', 'chit:auction', 'chit:collect', 'chit:payout', 'chit:reverse',
 ];
 
@@ -25,16 +26,17 @@ export const MATRIX = {
   SUPER_ADMIN: PERMISSIONS,
   ORG_ADMIN: PERMISSIONS.filter((p) => p !== 'organisation:manage'),
   TEMPLE_ADMIN: PERMISSIONS.filter((p) => !['organisation:manage', 'temple:create'].includes(p)),
-  TRUSTEE: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'hundi:count', 'hundi:verify', 'expense:approve', 'budget:approve', 'chit:read', 'chit:reverse', 'festival:read', 'festival:settle'],
+  TRUSTEE: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'hundi:count', 'hundi:verify', 'expense:approve', 'budget:approve', 'chit:read', 'chit:reverse', 'festival:read', 'festival:settle', 'voucher:approve', 'year:close'],
   TREASURER: [
     ...read, ...books, 'bank:read', 'bank:manage', 'collection:create', 'collection:cancel', 'subscription:manage', 'fund:manage',
     'hundi:verify', 'hundi:post', 'hundi:deposit', 'hundi:approve',
     'expense:create', 'expense:approve', 'expense:pay', 'expense:configure', 'budget:manage', 'budget:approve',
     'chit:read', 'chit:manage', 'chit:auction', 'chit:collect', 'chit:payout', 'chit:reverse', 'festival:read', 'festival:manage', 'festival:settle',
+    'account:manage', 'voucher:create', 'voucher:approve', 'bank:reconcile', 'year:close',
   ],
   ACCOUNTANT: [
     ...read, ...books, 'bank:read', 'collection:create', 'hundi:post', 'hundi:deposit',
-    'expense:create', 'expense:pay', 'expense:configure', 'budget:manage', 'chit:read', 'chit:collect', 'chit:payout', 'festival:read',
+    'expense:create', 'expense:pay', 'expense:configure', 'budget:manage', 'chit:read', 'chit:collect', 'chit:payout', 'festival:read', 'account:manage', 'voucher:create', 'bank:reconcile',
   ],
   // Sees only the receipts they issued (no collection:read_all).
   COLLECTION_AGENT: ['temple:read', 'member:read', 'collection:read', 'collection:create', 'festival:read'],

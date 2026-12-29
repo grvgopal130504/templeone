@@ -11,6 +11,7 @@ import Chit from '@/pages/Chit';
 import ChitGroup from '@/pages/ChitGroup';
 import FestivalDetail from '@/pages/FestivalDetail';
 import Festivals from '@/pages/Festivals';
+import Reports from '@/pages/Reports';
 import BankAccounts from '@/pages/BankAccounts';
 import ChangePassword from '@/pages/ChangePassword';
 import Committees from '@/pages/Committees';
@@ -67,6 +68,7 @@ export default function AppRoutes() {
           <Route path="chit/:id" element={<ChitGroup />} />
           <Route path="festivals" element={<Festivals />} />
           <Route path="festivals/:id" element={<FestivalDetail />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="accounts" element={<Accounts />} />
           <Route path="password" element={<ChangePassword />} />
         </Route>

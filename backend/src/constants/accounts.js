@@ -8,6 +8,7 @@ export const CHART = {
   BUILDING_INCOME: ['4120', 'Building and Development Fund Income', 'கட்டிட வளர்ச்சி நிதி வருமானம்', 'INCOME'],
   HUNDI_INCOME: ['4200', 'Hundi Income', 'உண்டியல் வருமானம்', 'INCOME'],
   HUNDI_EXCESS: ['4290', 'Hundi Deposit Excess', 'உண்டியல் வைப்பு மிகை', 'INCOME'],
+  GENERAL_FUND: ['3000', 'General Fund', 'பொது நிதி', 'EQUITY'],
   PAYABLE: ['2000', 'Expenses Payable', 'செலுத்த வேண்டிய செலவுகள்', 'LIABILITY'],
   HUNDI_SHORTAGE: ['5290', 'Hundi Deposit Shortage', 'உண்டியல் வைப்புக் குறை', 'EXPENSE'],
 };

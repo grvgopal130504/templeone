@@ -1,0 +1,174 @@
+import { prisma } from '../config/db.js';
+import { fromDate, toDate } from '../utils/data.js';
+import { Decimal, sum, today, ZERO } from '../utils/money.js';
+import { totals as festivalTotals } from './festival.service.js';
+import { listSubscriptions } from './sandha.service.js';
+
+const col = (key, label, labelTa, money = false) => ({ key, label, labelTa, money });
+const DATE = col('date', 'Date', 'தேதி');
+const AMOUNT = col('amount', 'Amount', 'தொகை', true);
+const NAME = col('name', 'Name', 'பெயர்');
+const RECEIPT = col('receiptNo', 'Receipt no', 'ரசீது எண்');
+const STATUS = col('status', 'Status', 'நிலை');
+
+const monthStart = () => `${today().slice(0, 7)}-01`;
+const range = (q, from = monthStart()) => ({ gte: toDate(q.from ?? from), lte: toDate(q.to ?? today()) });
+const receipts = (temple, where) =>
+  prisma.receipt.findMany({ where: { templeId: temple.id, status: 'ISSUED', ...where }, orderBy: [{ date: 'asc' }, { receiptNo: 'asc' }], take: 10000 });
+const withTotal = (rows, ...keys) => Object.fromEntries(keys.map((k) => [k, sum(rows.map((r) => r[k]))]));
+const lastYear = () => `${Number(today().slice(0, 4)) - 1}${today().slice(4)}`;
+
+/** Receipts added up per day, month or calendar year. */
+const collections = (size, from) => async (temple, q) => {
+  const rows = await receipts(temple, { date: range(q, from()) });
+  const groups = new Map();
+  for (const r of rows) {
+    const period = fromDate(r.date).slice(0, size);
+    const g = groups.get(period) ?? { period, count: 0, cash: ZERO, other: ZERO, amount: ZERO };
+    g.count += 1;
+    g[r.method === 'CASH' ? 'cash' : 'other'] = g[r.method === 'CASH' ? 'cash' : 'other'].plus(r.amount);
+    g.amount = g.amount.plus(r.amount);
+    groups.set(period, g);
+  }
+  const out = [...groups.values()];
+  return {
+    columns: [col('period', 'Period', 'காலம்'), col('count', 'Receipts', 'ரசீதுகள்'), col('cash', 'Cash', 'ரொக்கம்', true), col('other', 'Bank and online', 'வங்கி, இணையம்', true), AMOUNT],
+    rows: out,
+    totals: { count: out.reduce((n, r) => n + r.count, 0), ...withTotal(out, 'cash', 'other', 'amount') },
+  };
+};
+
+async function memberHistory(temple, q) {
+  const member = q.memberId ? await prisma.member.findFirst({ where: { id: q.memberId, templeId: temple.id } }) : null;
+  const rows = member ? await receipts(temple, { memberId: member.id }) : [];
+  return {
+    columns: [DATE, RECEIPT, col('category', 'Towards', 'வகை'), col('method', 'Method', 'முறை'), AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, category: r.category, method: r.method, amount: r.amount })),
+    totals: withTotal(rows, 'amount'),
+    subtitle: member?.name,
+  };
+}
+
+async function pendingSandha(temple) {
+  const rows = await listSubscriptions({ temple }, { pendingOnly: true });
+  return {
+    columns: [col('payerCode', 'Code', 'குறியீடு'), NAME, col('plan', 'Plan', 'திட்டம்'), col('paid', 'Paid', 'செலுத்தியது', true), col('due', 'Due', 'நிலுவை', true)],
+    rows: rows.map((r) => ({ payerCode: r.payerCode, name: r.payerName, plan: r.name, paid: r.paid, due: r.due })),
+    totals: withTotal(rows, 'paid', 'due'),
+  };
+}
+
+async function donations(temple, q) {
+  const rows = await receipts(temple, { series: 'DON', date: range(q) });
+  return {
+    columns: [DATE, RECEIPT, NAME, col('category', 'Fund', 'நிதி'), AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, name: r.payerName, category: r.category, amount: r.amount })),
+    totals: withTotal(rows, 'amount'),
+  };
+}
+
+const approved = (temple, q) =>
+  prisma.expense.findMany({
+    where: { templeId: temple.id, status: { in: ['APPROVED', 'PAID'] }, date: range(q) },
+    include: { category: true, vendor: true },
+    orderBy: [{ date: 'asc' }, { refNo: 'asc' }],
+    take: 10000,
+  });
+
+async function expenses(temple, q) {
+  const rows = await approved(temple, q);
+  return {
+    columns: [DATE, col('refNo', 'Ref', 'எண்'), col('category', 'Category', 'வகை'), NAME, col('description', 'Description', 'விவரம்'), STATUS, AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), refNo: r.refNo, category: r.category.name, name: r.payeeName, description: r.description, status: r.status, amount: r.amount })),
+    totals: withTotal(rows, 'amount'),
+  };
+}
+
+async function vendors(temple, q) {
+  const [list, rows] = await Promise.all([prisma.vendor.findMany({ where: { templeId: temple.id }, orderBy: { name: 'asc' } }), approved(temple, q)]);
+  const out = list.map((v) => {
+    const mine = rows.filter((r) => r.vendorId === v.id);
+    return {
+      name: v.name, phone: v.phone, gstin: v.gstin, count: mine.length,
+      paid: sum(mine.filter((r) => r.status === 'PAID').map((r) => r.amount)),
+      unpaid: sum(mine.filter((r) => r.status === 'APPROVED').map((r) => r.amount)),
+    };
+  });
+  return {
+    columns: [NAME, col('phone', 'Phone', 'தொலைபேசி'), col('gstin', 'GSTIN', 'GSTIN'), col('count', 'Bills', 'பட்டியல்கள்'), col('paid', 'Paid', 'செலுத்தியது', true), col('unpaid', 'Unpaid', 'நிலுவை', true)],
+    rows: out,
+    totals: withTotal(out, 'paid', 'unpaid'),
+  };
+}
+
+async function festivals(temple) {
+  const list = await prisma.festival.findMany({ where: { templeId: temple.id }, orderBy: { startDate: 'desc' } });
+  const totals = await festivalTotals(temple.id, list.map((f) => f.id));
+  const rows = list.map((f) => ({ date: fromDate(f.startDate), name: f.name, status: f.status, ...totals.get(f.id) }));
+  return {
+    columns: [DATE, NAME, STATUS, col('income', 'Income', 'வருமானம்', true), col('expense', 'Spending', 'செலவு', true), col('balance', 'Balance', 'மீதி', true)],
+    rows,
+    totals: withTotal(rows, 'income', 'expense', 'balance'),
+  };
+}
+
+/** Chit money is reported on its own and never added to temple income. */
+export async function chitGroups(templeId) {
+  const groups = await prisma.chitGroup.findMany({ where: { templeId }, orderBy: { createdAt: 'asc' } });
+  const [dues, payouts] = await Promise.all([
+    prisma.chitContribution.findMany({ where: { templeId }, select: { net: true, paid: true, auction: { select: { groupId: true } } } }),
+    prisma.chitPayout.findMany({ where: { templeId, status: 'PAID' }, select: { amount: true, ticket: { select: { groupId: true } } } }),
+  ]);
+  return groups.map((g) => {
+    const mine = dues.filter((d) => d.auction.groupId === g.id);
+    return {
+      name: g.name, status: g.status,
+      billed: sum(mine.map((d) => d.net)),
+      collected: sum(mine.map((d) => d.paid)),
+      outstanding: sum(mine.map((d) => d.net.minus(d.paid))),
+      paidOut: sum(payouts.filter((p) => p.ticket.groupId === g.id).map((p) => new Decimal(p.amount))),
+    };
+  });
+}
+
+async function chit(temple) {
+  const rows = await chitGroups(temple.id);
+  return {
+    columns: [NAME, STATUS, col('billed', 'Billed', 'கேட்புத் தொகை', true), col('collected', 'Collected', 'வசூல்', true), col('outstanding', 'Outstanding', 'நிலுவை', true), col('paidOut', 'Paid to members', 'உறுப்பினர்க்கு', true)],
+    rows,
+    totals: withTotal(rows, 'billed', 'collected', 'outstanding', 'paidOut'),
+  };
+}
+
+async function audit(temple, q) {
+  const from = new Date(`${q.from ?? monthStart()}T00:00:00+05:30`);
+  const to = new Date(`${q.to ?? today()}T23:59:59.999+05:30`);
+  const rows = await prisma.auditLog.findMany({ where: { templeId: temple.id, createdAt: { gte: from, lte: to } }, orderBy: { createdAt: 'desc' }, take: 5000 });
+  const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.actorId).filter(Boolean) } }, select: { id: true, fullName: true } });
+  return {
+    columns: [col('at', 'When', 'நேரம்'), col('name', 'Who', 'யார்'), col('action', 'Action', 'செயல்'), col('entity', 'Record', 'பதிவு'), col('ip', 'IP address', 'IP முகவரி')],
+    rows: rows.map((r) => ({
+      at: r.createdAt.toLocaleString('en-GB', { timeZone: 'Asia/Kolkata' }), name: users.find((u) => u.id === r.actorId)?.fullName,
+      action: r.action, entity: r.entity, ip: r.ipAddress,
+    })),
+    totals: {},
+  };
+}
+
+const report = (permission, title, titleTa, params, run) => ({ permission, title: [title, titleTa], params, run });
+const DATES = ['from', 'to'];
+const all = 'collection:read_all';
+
+export const MORE_REPORTS = {
+  'daily-collection': report(all, 'Daily collection', 'தினசரி வசூல்', DATES, collections(10, monthStart)),
+  'monthly-collection': report(all, 'Monthly collection', 'மாதாந்திர வசூல்', DATES, collections(7, lastYear)),
+  'annual-collection': report(all, 'Annual collection', 'ஆண்டு வசூல்', DATES, collections(4, () => '2000-01-01')),
+  'member-history': report(all, 'Member payment history', 'உறுப்பினர் செலுத்திய விவரம்', ['memberId'], memberHistory),
+  'pending-sandha': report(all, 'Pending Sandha', 'நிலுவைச் சந்தா', [], pendingSandha),
+  donations: report(all, 'Donations', 'நன்கொடைகள்', DATES, donations),
+  expenses: report('expense:read', 'Expenses', 'செலவுகள்', DATES, expenses),
+  vendors: report('expense:read', 'Vendors', 'விற்பனையாளர்கள்', DATES, vendors),
+  festivals: report('festival:read', 'Festivals', 'திருவிழாக்கள்', [], festivals),
+  chit: report('chit:read', 'Chit groups', 'சீட்டுக் குழுக்கள்', [], chit),
+  audit: report('audit:read', 'Audit trail', 'தணிக்கைப் பதிவு', DATES, audit),
+};
