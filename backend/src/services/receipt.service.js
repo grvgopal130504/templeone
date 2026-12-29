@@ -3,6 +3,7 @@ import { prisma } from '../config/db.js';
 import { AppError } from '../utils/http.js';
 import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { Decimal } from '../utils/money.js';
+import { festivalLink } from './festival.link.js';
 import { nextNumbers } from './member.service.js';
 import { bankLedger, openYear, post, reverse, systemAccount } from './posting.service.js';
 import { record } from './temple.service.js';
@@ -49,6 +50,7 @@ export async function issueReceipt(req, { series, category, payerName, memberId,
   try {
     return await prisma.$transaction(async (tx) => {
       const id = randomUUID();
+      const links = await festivalLink(tx, templeId, req.body);
       const year = await openYear(tx, req.temple, date);
       const number = await nextNumbers(tx, templeId, `RCPT-${series}-${year.label}`);
       const receiptNo = `${req.temple.code}/${year.label}/${series}/${String(number).padStart(6, '0')}`;
@@ -61,7 +63,7 @@ export async function issueReceipt(req, { series, category, payerName, memberId,
       });
       await tx.receipt.create({
         data: {
-          id, templeId, financialYearId: year.id, series, number, receiptNo, date: toDate(date), memberId, payerName, category,
+          ...links, id, templeId, financialYearId: year.id, series, number, receiptNo, date: toDate(date), memberId, payerName, category,
           amount: new Decimal(amount), method, reference, bankAccountId, collectedBy: req.user.id, journalEntryId: entry.id, idempotencyKey,
         },
       });

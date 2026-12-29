@@ -6,7 +6,7 @@ const any = z.string().trim();
 const amount = any.refine((v) => /^\d{1,13}(\.\d{1,2})?$/.test(v) && /[1-9]/.test(v), 'validation.amount');
 
 export const expenseSchema = z
-  .object({ date: required, categoryId: required, vendorId: any, payeeName: any, description: required, billNumber: any, amount })
+  .object({ festivalId: any.optional(), sponsorId: any.optional(), date: required, categoryId: required, vendorId: any, payeeName: any, description: required, billNumber: any, amount })
   .refine((v) => v.vendorId || v.payeeName, { path: ['payeeName'], message: 'validation.required' });
 export const paymentSchema = z
   .object({ date: required, amount, method: required, reference: any, bankAccountId: any })

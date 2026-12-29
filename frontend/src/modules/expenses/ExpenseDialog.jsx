@@ -14,14 +14,14 @@ export default function ExpenseDialog({ templeId, expense, onClose, onSaved }) {
   const title = expense ? 'exp.edit' : 'exp.add';
   if (!options.data) return <Modal title={t(title)} onClose={onClose}><p role="status">{t(options.error ?? 'common.loading')}</p></Modal>;
 
-  const { categories, vendors } = options.data;
+  const { categories, vendors, festivals } = options.data;
   const save = async (values) => {
     const { data } = await (expense ? api.patch(`${base}/expenses/${expense.id}`, values) : api.post(`${base}/expenses`, values));
     onSaved(data.data);
   };
   return (
     <FormDialog title={title} onClose={onClose} schema={expenseSchema} onSubmit={save}
-      values={expense ? { ...expense, vendorId: expense.vendorId ?? '', billNumber: expense.billNumber ?? '' } : { date: todayIST(), vendorId: '' }}
+      values={expense ? { ...expense, vendorId: expense.vendorId ?? '', festivalId: expense.festivalId ?? '', billNumber: expense.billNumber ?? '' } : { date: todayIST(), vendorId: '', festivalId: '' }}
       fields={[
         { name: 'categoryId', label: 'exp.category', options: categories.map((c) => [c.id, (lang === 'ta' && c.nameTa) || c.name]) },
         { name: 'vendorId', label: 'exp.vendor', options: [['', t('common.none')], ...vendors.map((v) => [v.id, v.name])] },
@@ -29,6 +29,7 @@ export default function ExpenseDialog({ templeId, expense, onClose, onSaved }) {
         { name: 'amount', label: 'pay.amount' },
         { name: 'date', label: 'exp.billDate', type: 'date' },
         { name: 'billNumber', label: 'exp.billNumber' },
+        ...(festivals.length ? [{ name: 'festivalId', label: 'fest.festival', options: [['', t('common.none')], ...festivals.map((f) => [f.id, f.name])] }] : []),
         { name: 'description', label: 'hundi.description', wide: true },
       ]}
     />

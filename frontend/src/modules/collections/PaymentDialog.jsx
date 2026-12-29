@@ -49,7 +49,9 @@ export default function PaymentDialog({ templeId, kind, plan, onClose, onIssued 
   }
   if (!options.data) return <Modal title={title} onClose={onClose}><p role="status">{t(options.error ?? 'common.loading')}</p></Modal>;
 
-  const { banks, funds } = options.data;
+  const { banks, funds, festivals } = options.data;
+  const sponsorsOf = (id) => festivals.find((f) => f.id === id)?.sponsors ?? [];
+  const allSponsors = festivals.flatMap((f) => f.sponsors.map((s) => [s.id, `${s.name} (${f.name})`]));
   const paidByBank = (v) => v.method !== 'CASH';
   const fields = [
     ...(sandha
@@ -66,6 +68,10 @@ export default function PaymentDialog({ templeId, kind, plan, onClose, onIssued 
           { name: 'donorPhone', label: 'field.phone', showIf: (v) => !v.anonymous },
           { name: 'donorAddress', label: 'field.address', showIf: (v) => !v.anonymous },
         ]),
+    ...(festivals.length ? [{ name: 'festivalId', label: 'fest.festival', options: [['', t('common.none')], ...festivals.map((f) => [f.id, f.name])] }] : []),
+    ...(!sandha && allSponsors.length
+      ? [{ name: 'sponsorId', label: 'fest.sponsor', options: [['', t('common.none')], ...allSponsors], showIf: (v) => sponsorsOf(v.festivalId).length > 0 }]
+      : []),
     { name: 'amount', label: 'pay.amount', type: 'text' },
     { name: 'date', label: 'pay.date', type: 'date' },
     { name: 'method', label: 'pay.method', options: ['CASH', 'UPI', 'BANK_TRANSFER', 'ONLINE'].map((m) => [m, t(`method.${m}`)]) },
@@ -75,6 +81,8 @@ export default function PaymentDialog({ templeId, kind, plan, onClose, onIssued 
 
   const submit = async (values) => {
     const body = { ...values, idempotencyKey, memberId: member?.id ?? '' };
+    // A sponsor belongs to one festival.
+    if (!sponsorsOf(values.festivalId).some((s) => s.id === values.sponsorId)) delete body.sponsorId;
     if (sandha && plan) Object.assign(body, { subscriptionId: plan.id, memberId: '' });
     if (values.anonymous) Object.assign(body, { memberId: '', donorName: '', donorPhone: '', donorAddress: '' });
     const { data } = await api.post(`${base}/${sandha ? 'sandha' : 'donations'}`, body);

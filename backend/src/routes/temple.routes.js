@@ -3,6 +3,7 @@ import * as c from '../controllers/temple.controller.js';
 import { collectionRoutes } from './collection.routes.js';
 import { expenseRoutes } from './expense.routes.js';
 import { chitRoutes } from './chit.routes.js';
+import { festivalRoutes } from './festival.routes.js';
 import * as m from '../controllers/member.controller.js';
 import { loadTemple, requirePermission as can } from '../middleware/temple.js';
 import { singleFile } from '../middleware/upload.js';
@@ -73,6 +74,7 @@ export function templeRoutes() {
 
   expenseRoutes(temple);
   chitRoutes(temple);
+  festivalRoutes(temple);
 
   return router;
 }

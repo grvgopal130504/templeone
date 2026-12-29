@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   'hundi:read', 'hundi:manage', 'hundi:count', 'hundi:verify', 'hundi:post', 'hundi:deposit', 'hundi:approve',
   'expense:read', 'expense:create', 'expense:approve', 'expense:pay', 'expense:configure',
   'budget:read', 'budget:manage', 'budget:approve',
+  'festival:read', 'festival:manage', 'festival:settle',
   'chit:read', 'chit:manage', 'chit:auction', 'chit:collect', 'chit:payout', 'chit:reverse',
 ];
 
@@ -24,21 +25,21 @@ export const MATRIX = {
   SUPER_ADMIN: PERMISSIONS,
   ORG_ADMIN: PERMISSIONS.filter((p) => p !== 'organisation:manage'),
   TEMPLE_ADMIN: PERMISSIONS.filter((p) => !['organisation:manage', 'temple:create'].includes(p)),
-  TRUSTEE: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'hundi:count', 'hundi:verify', 'expense:approve', 'budget:approve', 'chit:read', 'chit:reverse'],
+  TRUSTEE: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'hundi:count', 'hundi:verify', 'expense:approve', 'budget:approve', 'chit:read', 'chit:reverse', 'festival:read', 'festival:settle'],
   TREASURER: [
     ...read, ...books, 'bank:read', 'bank:manage', 'collection:create', 'collection:cancel', 'subscription:manage', 'fund:manage',
     'hundi:verify', 'hundi:post', 'hundi:deposit', 'hundi:approve',
     'expense:create', 'expense:approve', 'expense:pay', 'expense:configure', 'budget:manage', 'budget:approve',
-    'chit:read', 'chit:manage', 'chit:auction', 'chit:collect', 'chit:payout', 'chit:reverse',
+    'chit:read', 'chit:manage', 'chit:auction', 'chit:collect', 'chit:payout', 'chit:reverse', 'festival:read', 'festival:manage', 'festival:settle',
   ],
   ACCOUNTANT: [
     ...read, ...books, 'bank:read', 'collection:create', 'hundi:post', 'hundi:deposit',
-    'expense:create', 'expense:pay', 'expense:configure', 'budget:manage', 'chit:read', 'chit:collect', 'chit:payout',
+    'expense:create', 'expense:pay', 'expense:configure', 'budget:manage', 'chit:read', 'chit:collect', 'chit:payout', 'festival:read',
   ],
   // Sees only the receipts they issued (no collection:read_all).
-  COLLECTION_AGENT: ['temple:read', 'member:read', 'collection:read', 'collection:create'],
-  COMMITTEE_MEMBER: [...read, 'hundi:read', 'hundi:count', 'expense:read', 'expense:create', 'budget:read'],
-  AUDITOR: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'chit:read'],
+  COLLECTION_AGENT: ['temple:read', 'member:read', 'collection:read', 'collection:create', 'festival:read'],
+  COMMITTEE_MEMBER: [...read, 'hundi:read', 'hundi:count', 'expense:read', 'expense:create', 'budget:read', 'festival:read', 'festival:manage'],
+  AUDITOR: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'chit:read', 'festival:read'],
   // "Own records only": no access to other members. Own-record screens are not built yet.
   MEMBER: ['temple:read'],
 };

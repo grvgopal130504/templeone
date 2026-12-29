@@ -14,6 +14,8 @@ const payment = {
   reference: optionalText(60),
   bankAccountId: id,
   idempotencyKey: z.uuid(),
+  festivalId: id,
+  sponsorId: id,
 };
 
 export const sandhaSchema = z.strictObject({

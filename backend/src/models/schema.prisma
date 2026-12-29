@@ -438,6 +438,8 @@ model Receipt {
   temple          Temple            @relation(fields: [templeId], references: [id])
   sandha          SandhaCollection?
   donation        Donation?
+  festivalId String? @map("festival_id") @db.Uuid
+  sponsorId String? @map("sponsor_id") @db.Uuid
 
   @@unique([templeId, financialYearId, series, number])
   @@unique([templeId, idempotencyKey])
@@ -761,6 +763,7 @@ model Expense {
   vendor         Vendor?           @relation(fields: [vendorId, templeId], references: [id, templeId])
   approvals      ExpenseApproval[]
   payments       Payment[]
+  festivalId String? @map("festival_id") @db.Uuid
 
   @@unique([templeId, refNo])
   @@unique([id, templeId])
@@ -1022,4 +1025,89 @@ model ChitPayout {
 
   @@unique([templeId, voucherNo])
   @@map("chit_payouts")
+}
+
+model Festival {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name      String
+  nameTa    String?              @map("name_ta")
+  startDate DateTime             @map("start_date") @db.Date
+  endDate   DateTime             @map("end_date") @db.Date
+  notes     String?
+  status    String               @default("PLANNED")
+  settledBy String?              @map("settled_by") @db.Uuid
+  settledAt DateTime?            @map("settled_at") @db.Timestamptz(3)
+  budget    FestivalBudgetLine[]
+  sponsors  Sponsor[]
+  volunteers Volunteer[]
+  events    TempleEvent[]
+
+  @@unique([id, templeId])
+  @@index([templeId, startDate])
+  @@map("festivals")
+}
+
+model FestivalBudgetLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  festivalId String   @map("festival_id") @db.Uuid
+  festival   Festival @relation(fields: [festivalId, templeId], references: [id, templeId])
+  categoryId String  @map("category_id") @db.Uuid
+  amount     Decimal @db.Decimal(18, 2)
+
+  @@unique([festivalId, categoryId])
+  @@map("festival_budget_lines")
+}
+
+model Sponsor {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  festivalId String   @map("festival_id") @db.Uuid
+  festival   Festival @relation(fields: [festivalId, templeId], references: [id, templeId])
+  name    String
+  phone   String?
+  pledged Decimal @db.Decimal(18, 2)
+  notes   String?
+
+  @@unique([id, templeId])
+  @@map("sponsors")
+}
+
+model Volunteer {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  festivalId String   @map("festival_id") @db.Uuid
+  festival   Festival @relation(fields: [festivalId, templeId], references: [id, templeId])
+  name  String
+  phone String?
+  duty  String
+
+  @@map("volunteers")
+}
+
+/// A dated activity, on its own or part of a festival.
+model TempleEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  festivalId String?   @map("festival_id") @db.Uuid
+  festival   Festival? @relation(fields: [festivalId, templeId], references: [id, templeId])
+  name       String
+  date       DateTime  @db.Date
+  startTime  String?   @map("start_time")
+  venue      String?
+  notes      String?
+
+  @@index([templeId, date])
+  @@map("events")
 }

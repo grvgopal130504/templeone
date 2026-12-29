@@ -9,7 +9,7 @@ Last updated: 29-12-2026
 | 3 | Chart of accounts, posting service, Sandha, donations, Hundi, receipts | Done (see "Known issues") |
 | 4 | Expenses, vendors, approvals, budgets | Done (see "Known issues") |
 | 5 | Chit | Done |
-| 6 | Festivals and events | Not started |
+| 6 | Festivals and events | Done |
 | 7 | Full accounting and banking | Not started |
 | 8 | Live dashboard, reports, exports | Not started |
 | 9 | Testing, security hardening, deployment | Not started |
@@ -56,6 +56,10 @@ Last updated: 29-12-2026
 - Chit schemes, groups and tickets; auctions, bids, lot and tie handling; dividends by three methods
 - Instalments with receipts, prize payment, settlement, reversals; rules in `docs/chit-rules.md`
 - Chit money kept in its own accounts, journal and bank accounts, enforced by the database
+
+## Done in Phase 6
+- Festivals with budget, sponsors, volunteers, events and a month calendar
+- Receipts and expenses can be tagged to a festival; income against spending; settle and reopen
 
 ## Verified on 29-12-2026 (Windows 11, Node 24, PostgreSQL 18, Chrome)
 - 73 API tests, 7 component tests, 5 browser tests passed; production build succeeded

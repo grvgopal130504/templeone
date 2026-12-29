@@ -4,7 +4,7 @@ import { z } from 'zod';
 const required = z.string().trim().min(1, 'validation.required');
 const any = z.string().trim();
 const amount = any.refine((v) => /^\d{1,13}(\.\d{1,2})?$/.test(v) && /[1-9]/.test(v), 'validation.amount');
-const payment = { date: required, amount, method: required, reference: any, bankAccountId: any };
+const payment = { festivalId: any.optional(), sponsorId: any.optional(), date: required, amount, method: required, reference: any, bankAccountId: any };
 const needsReference = [(v) => v.method === 'CASH' || (v.reference && v.bankAccountId), { path: ['reference'], message: 'validation.required' }];
 
 export const sandhaSchema = z.object({ ...payment, kind: any, payerName: any }).refine(...needsReference);

@@ -6,6 +6,7 @@ import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { Decimal, ZERO } from '../utils/money.js';
 import { removeFile, storeFile } from '../utils/files.js';
 import { budgetForCategory } from './budget.service.js';
+import { festivalLink } from './festival.link.js';
 import { nextNumbers } from './member.service.js';
 import { bankLedger, categoryAccount, openYear, post, reverse, systemAccount } from './posting.service.js';
 import { record } from './temple.service.js';
@@ -115,7 +116,9 @@ async function details(tx, templeId, body) {
     vendor = await tx.vendor.findFirst({ where: { id: body.vendorId, templeId, isActive: true } });
     if (!vendor) throw new AppError(400, 'VALIDATION_ERROR', 'Choose an active vendor', [{ field: 'vendorId', message: 'Required' }]);
   }
+  const { festivalId } = await festivalLink(tx, templeId, { festivalId: body.festivalId, sponsorId: null });
   return {
+    festivalId,
     date: toDate(body.date),
     categoryId: category.id,
     vendorId: vendor?.id ?? null,

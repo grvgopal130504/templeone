@@ -22,6 +22,7 @@ export const expenseSchema = z
     payeeName: optionalText(150),
     description: text(500),
     billNumber: optionalText(60),
+    festivalId: id,
     amount,
   })
   .refine((v) => v.vendorId || v.payeeName, { path: ['payeeName'], message: 'Choose a vendor or enter who is paid' });

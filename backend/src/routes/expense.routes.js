@@ -1,4 +1,5 @@
 import { prisma } from '../config/db.js';
+import { openFestivals } from '../services/festival.link.js';
 import { requirePermission as can } from '../middleware/temple.js';
 import { singleFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
@@ -27,7 +28,9 @@ export function expenseRoutes(t) {
       prisma.vendor.findMany({ where: { templeId, isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.templeBankAccount.findMany({ where: { templeId, isActive: true, isChit: false }, select: { id: true, bankName: true, accountNumber: true } }),
     ]);
+    const festivals = await openFestivals(templeId);
     ok(res, {
+      festivals,
       categories: categories.filter((c) => c.isActive).map(({ id, name, nameTa }) => ({ id, name, nameTa })),
       vendors,
       banks: banks.map((b) => ({ id: b.id, label: `${b.bankName} ${maskAccount(b.accountNumber)}` })),
