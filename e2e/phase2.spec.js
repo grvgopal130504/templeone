@@ -94,6 +94,11 @@ test('set up a temple, register a member and family, seat a trustee', async ({ p
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  // A temporary password must be replaced first.
+  await page.getByLabel('Current password').fill(password);
+  await page.getByLabel('New password', { exact: true }).fill(`${password}-new`);
+  await page.getByLabel('Confirm password').fill(`${password}-new`);
+  await page.getByRole('button', { name: 'Save' }).click();
   await nav('Members');
   await expect(page.getByRole('cell', { name: 'Meena Kumar' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add member' })).toBeHidden();

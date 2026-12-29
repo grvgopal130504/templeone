@@ -13,6 +13,9 @@ const schema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   UPLOAD_DIR: z.string().default('src/uploads'),
   CHROME_PATH: z.string().optional(), // empty means: look in the usual places
+  API_RATE_LIMIT: z.coerce.number().int().positive().default(600),
+  // Accounts given a temporary password must replace it before doing anything else.
+  FORCE_PASSWORD_CHANGE: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(30),
 });
 

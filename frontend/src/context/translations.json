@@ -680,5 +680,9 @@
   "fig.donations": ["Donations", "நன்கொடைகள்"],
   "fig.festivalCollections": ["Festival collections", "திருவிழா வசூல்"],
   "fig.chitOutstanding": ["Chit outstanding (not temple income)", "சீட்டு நிலுவை (கோவில் வருமானம் அல்ல)"],
-  "action.report.export": ["Report exported", "அறிக்கை பதிவிறக்கம்"]
+  "action.report.export": ["Report exported", "அறிக்கை பதிவிறக்கம்"],
+  "auth.mustChange": ["This password is temporary. Choose your own to continue.", "இது தற்காலிகக் கடவுச்சொல். தொடர உங்கள் சொந்தக் கடவுச்சொல்லை அமைக்கவும்."],
+  "user.resetPassword": ["Reset password", "கடவுச்சொல் மீட்டமை"],
+  "error.PASSWORD_CHANGE_REQUIRED": ["Change your temporary password first.", "முதலில் தற்காலிகக் கடவுச்சொல்லை மாற்றவும்."],
+  "action.user.password_reset": ["Password reset by administrator", "நிர்வாகி கடவுச்சொல் மீட்டமைத்தார்"]
 }

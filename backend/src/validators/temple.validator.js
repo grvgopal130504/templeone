@@ -83,3 +83,4 @@ export const userCreateSchema = z.strictObject({
   orgAdmin: z.boolean().default(false),
 });
 export const userUpdateSchema = z.strictObject({ isActive: z.boolean() });
+export const userPasswordSchema = z.strictObject({ password: newPassword });

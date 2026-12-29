@@ -25,6 +25,7 @@ export function userRoutes() {
   router.get('/', c.listUsers);
   router.post('/', validate(v.userCreateSchema), c.createUser);
   router.patch('/:id', validate(v.userUpdateSchema), c.updateUser);
+  router.post('/:id/password', validate(v.userPasswordSchema), c.resetUserPassword);
   return router;
 }
 

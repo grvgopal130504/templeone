@@ -23,6 +23,7 @@ model User {
   email               String               @unique
   fullName            String               @map("full_name")
   passwordHash        String               @map("password_hash")
+  mustChangePassword  Boolean              @default(false) @map("must_change_password")
   isActive            Boolean              @default(true) @map("is_active")
   failedLoginCount    Int                  @default(0) @map("failed_login_count")
   lockedUntil         DateTime?            @map("locked_until") @db.Timestamptz(3)

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card } from '@/components/ui';
 import { useTemples } from '@/context/TempleContext';
-import Finance from '@/modules/dashboard/Finance';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { api } from '@/services/api';
 import { formatDateTime } from '@/utils/format';
+
+// The charts are large, so they load only for people who see them.
+const Finance = lazy(() => import('@/modules/dashboard/Finance'));
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -55,7 +57,7 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-          {books && <Finance key={temple.id} temple={temple} />}
+          {books && <Suspense fallback={<p role="status">{t('common.loading')}</p>}><Finance key={temple.id} temple={temple} /></Suspense>}
           <Card className="overflow-x-auto">
             <h2 className="mb-3 font-semibold">{t('dash.activity')}</h2>
             {data.activity.length === 0 ? (

@@ -15,6 +15,8 @@ export default defineConfig({
       JWT_ACCESS_SECRET: 'test-only-secret-test-only-secret-123456',
       CORS_ORIGINS: 'http://localhost:5173',
       AUTH_RATE_LIMIT: '1000',
+      API_RATE_LIMIT: '100000',
+      FORCE_PASSWORD_CHANGE: 'false',
       UPLOAD_DIR: 'node_modules/.test-uploads',
     },
     globalSetup: './tests/global-setup.js',

@@ -18,6 +18,10 @@ export async function setUp(request, id, roles) {
   for (const [key, role] of Object.entries(roles)) {
     users[key] = `${key}-${id.toLowerCase()}@nexora.local`;
     await post(`/temples/${temple.id}/users`, { email: users[key], role, fullName: `E2E ${key}`, password: PASSWORD });
+    // New accounts must replace their temporary password before they can be used.
+    const first = await request.post('/api/v1/auth/login', { data: { email: users[key], password: PASSWORD } });
+    const token = (await first.json()).data.accessToken;
+    await request.post('/api/v1/auth/change-password', { headers: { Authorization: `Bearer ${token}` }, data: { currentPassword: PASSWORD, password: PASSWORD } });
   }
   return { temple, users, post: (path, data) => post(`/temples/${temple.id}${path}`, data) };
 }

@@ -14,6 +14,15 @@ export function checkOrigin(req, _res, next) {
   next();
 }
 
+export const apiLimiter = () =>
+  rateLimit({
+    windowMs: 60_000,
+    limit: env.API_RATE_LIMIT,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, _res, next) => next(new AppError(429, 'RATE_LIMITED', 'Too many requests. Try again shortly')),
+  });
+
 export const authLimiter = () =>
   rateLimit({
     windowMs: 15 * 60_000,

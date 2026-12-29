@@ -38,7 +38,7 @@ export async function createUser(req) {
   const role = orgAdmin ? await prisma.role.findUnique({ where: { code: 'ORG_ADMIN' } }) : null;
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
-      data: { email, fullName, passwordHash, organisationId, roles: role ? { create: { roleId: role.id } } : undefined },
+      data: { email, fullName, passwordHash, mustChangePassword: true, organisationId, roles: role ? { create: { roleId: role.id } } : undefined },
       select,
     });
     await audit({ actorId: req.user.id, action: 'user.create', entity: 'user', recordId: user.id, after: { email, fullName, orgAdmin }, ipAddress: req.ip }, tx);
@@ -46,14 +46,30 @@ export async function createUser(req) {
   });
 }
 
-export async function updateUser(req, id) {
-  const actor = req.user;
+/** The account another person may administer. */
+async function manageable(actor, id) {
   if (!canAdministerUsers(actor)) throw forbidden();
   const target = await prisma.user.findUnique({ where: { id }, select });
   if (!target || (!isSuperAdmin(actor) && target.organisation?.id !== actor.organisation?.id)) throw notFoundError('User');
   const roles = view(target).roles;
-  if (id === actor.id) throw new AppError(403, 'FORBIDDEN', 'You cannot change your own account status');
+  if (id === actor.id) throw new AppError(403, 'FORBIDDEN', 'You cannot change your own account here');
   if (!isSuperAdmin(actor) && roles.some((r) => r === 'SUPER_ADMIN' || r === 'ORG_ADMIN')) throw forbidden();
+  return target;
+}
+
+export async function resetUserPassword(req, id) {
+  await manageable(req.user, id);
+  const passwordHash = await bcrypt.hash(req.body.password, BCRYPT_ROUNDS);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } } });
+    await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit({ actorId: req.user.id, action: 'user.password_reset', entity: 'user', recordId: id, ipAddress: req.ip }, tx);
+  });
+}
+
+export async function updateUser(req, id) {
+  const actor = req.user;
+  const target = await manageable(actor, id);
   const { isActive } = req.body;
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.update({
@@ -103,7 +119,7 @@ export async function grantAccess(req) {
   const role = await prisma.role.findUnique({ where: { code } });
   const passwordHash = existing ? null : await bcrypt.hash(password, BCRYPT_ROUNDS);
   return prisma.$transaction(async (tx) => {
-    const user = existing ?? (await tx.user.create({ data: { email, fullName, passwordHash, organisationId } }));
+    const user = existing ?? (await tx.user.create({ data: { email, fullName, passwordHash, mustChangePassword: true, organisationId } }));
     await tx.userTempleAccess.create({ data: { userId: user.id, templeId: req.temple.id, roleId: role.id } });
     await record(tx, req, 'access.grant', 'user', user.id, null, { email, role: code });
     return { userId: user.id, email, fullName: user.fullName, role: code };

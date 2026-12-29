@@ -18,6 +18,10 @@ async function setUp(request) {
   for (const [key, role] of [['counter', 'COMMITTEE_MEMBER'], ['admin', 'TEMPLE_ADMIN']]) {
     users[key] = `${key}-${run.toLowerCase()}@nexora.local`;
     await post(`/temples/${temple.id}/users`, { email: users[key], role, fullName: `E2E ${key}`, password: PASSWORD });
+    // New accounts must replace their temporary password before they can be used.
+    const first = await request.post('/api/v1/auth/login', { data: { email: users[key], password: PASSWORD } });
+    const headers = { Authorization: `Bearer ${(await first.json()).data.accessToken}` };
+    await request.post('/api/v1/auth/change-password', { headers, data: { currentPassword: PASSWORD, password: PASSWORD } });
   }
   await post(`/temples/${temple.id}/bank-accounts`, { bankName: 'Indian Bank', accountName: 'Temple', accountNumber: '999988887777', ifsc: 'IDIB000A001' });
   await post(`/temples/${temple.id}/members`, { name: 'Raja Pillai' });

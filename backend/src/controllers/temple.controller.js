@@ -30,6 +30,7 @@ export async function removeSeat(req, res) {
 
 export const listUsers = async (req, res) => ok(res, await users.listUsers(req.user));
 export const createUser = async (req, res) => ok(res, await users.createUser(req), {}, 201);
+export const resetUserPassword = async (req, res) => ok(res, (await users.resetUserPassword(req, rid(req))) ?? null);
 export const updateUser = async (req, res) => ok(res, await users.updateUser(req, rid(req)));
 export const listTempleUsers = async (req, res) => ok(res, await users.listTempleUsers(req.temple));
 export const grantAccess = async (req, res) => ok(res, await users.grantAccess(req), {}, 201);

@@ -9,6 +9,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
 import { formatDateTime } from '@/utils/format';
+import FormDialog from '@/components/FormDialog';
 import { userSchema } from '@/validations/records';
 
 function Accounts({ user }) {
@@ -17,6 +18,7 @@ function Accounts({ user }) {
   const organisations = useFetch('/organisations');
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState(null);
+  const [resetting, setResetting] = useState(null);
   const superAdmin = user.roles.includes('SUPER_ADMIN');
 
   const create = async (values) => {
@@ -49,7 +51,10 @@ function Accounts({ user }) {
             ['user.lastLogin', (r) => (r.lastLoginAt ? formatDateTime(r.lastLoginAt) : '—')],
             ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
             ['common.actions', (r) => mayChange(r) && (
-              <Button variant="ghost" onClick={() => setChanging(r)}>{t(r.isActive ? 'common.deactivate' : 'common.activate')}</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="ghost" onClick={() => setChanging(r)}>{t(r.isActive ? 'common.deactivate' : 'common.activate')}</Button>
+                <Button variant="ghost" onClick={() => setResetting(r)}>{t('user.resetPassword')}</Button>
+              </div>
             )],
           ]} />
         )}
@@ -67,6 +72,11 @@ function Accounts({ user }) {
             schema={userSchema} onSubmit={create} onCancel={() => setAdding(false)}
           />
         </Modal>
+      )}
+      {resetting && (
+        <FormDialog title="user.resetPassword" onClose={() => setResetting(null)} schema={userSchema.pick({ password: true })}
+          fields={[{ name: 'password', label: 'user.tempPassword', type: 'password', wide: true }]}
+          onSubmit={async (values) => { await api.post(`/users/${resetting.id}/password`, values); setResetting(null); }} />
       )}
       {changing && (
         <ConfirmDialog title={changing.fullName} message={t('user.statusConfirm')} error={changing.error} onConfirm={toggle} onClose={() => setChanging(null)} />

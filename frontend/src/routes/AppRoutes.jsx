@@ -38,6 +38,12 @@ function Guard({ signedIn }) {
   return <Outlet />;
 }
 
+/** A temporary password must be replaced before anything else opens. */
+function PasswordGate() {
+  const { user } = useAuth();
+  return user.mustChangePassword ? <ChangePassword forced /> : <TempleProvider><AppLayout /></TempleProvider>;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -47,7 +53,7 @@ export default function AppRoutes() {
       </Route>
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Guard signedIn />}>
-        <Route element={<TempleProvider><AppLayout /></TempleProvider>}>
+        <Route element={<PasswordGate />}>
           <Route index element={<Dashboard />} />
           <Route path="organisations" element={<Organisations />} />
           <Route path="temples" element={<Temples />} />

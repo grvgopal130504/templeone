@@ -17,6 +17,9 @@ export async function authenticate(req, _res, next) {
   const user = await findUser(claims.sub);
   if (!user?.isActive || user.tokenVersion !== claims.ver) throw unauthorised;
   req.user = publicUser(user);
+  if (req.user.mustChangePassword && req.baseUrl + req.path !== '/api/v1/auth/change-password' && req.path !== '/me') {
+    throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'Change your temporary password first');
+  }
   next();
 }
 
