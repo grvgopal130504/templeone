@@ -2,10 +2,10 @@ import { prisma } from '../config/db.js';
 import { fromDate } from '../utils/data.js';
 import { ensureChart } from './posting.service.js';
 
-export async function accountBalances(templeId) {
-  await ensureChart(prisma, templeId);
+export async function accountBalances(templeId, book = 'TEMPLE') {
+  if (book === 'TEMPLE') await ensureChart(prisma, templeId);
   const [accounts, totals] = await Promise.all([
-    prisma.account.findMany({ where: { templeId }, orderBy: { code: 'asc' } }),
+    prisma.account.findMany({ where: { templeId, book }, orderBy: { code: 'asc' } }),
     prisma.journalEntryLine.groupBy({ by: ['accountId'], where: { templeId }, _sum: { debit: true, credit: true } }),
   ]);
   return accounts.map((a) => {
@@ -16,10 +16,10 @@ export async function accountBalances(templeId) {
   });
 }
 
-export async function journal(templeId, { page, pageSize }) {
+export async function journal(templeId, { page, pageSize }, book = 'TEMPLE') {
   const [rows, total] = await Promise.all([
     prisma.journalEntry.findMany({
-      where: { templeId },
+      where: { templeId, book },
       select: {
         id: true, entryNo: true, date: true, type: true, narration: true, reversalOfId: true,
         lines: { select: { debit: true, credit: true, account: { select: { name: true, nameTa: true } } }, orderBy: { debit: 'desc' } },
@@ -28,7 +28,7 @@ export async function journal(templeId, { page, pageSize }) {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    prisma.journalEntry.count({ where: { templeId } }),
+    prisma.journalEntry.count({ where: { templeId, book } }),
   ]);
   return { data: rows.map((r) => ({ ...r, date: fromDate(r.date) })), meta: { page, pageSize, total } };
 }

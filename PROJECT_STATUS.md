@@ -8,7 +8,7 @@ Last updated: 29-12-2026
 | 2 | Temples, roles and permission matrix, members and families | Done (see "Known issues") |
 | 3 | Chart of accounts, posting service, Sandha, donations, Hundi, receipts | Done (see "Known issues") |
 | 4 | Expenses, vendors, approvals, budgets | Done (see "Known issues") |
-| 5 | Chit | Not started |
+| 5 | Chit | Done |
 | 6 | Festivals and events | Not started |
 | 7 | Full accounting and banking | Not started |
 | 8 | Live dashboard, reports, exports | Not started |
@@ -51,6 +51,11 @@ Last updated: 29-12-2026
 - Budgets per financial year with approval, and budget against actual read from the ledger
 - Fixed: stored files (slips, photos, logo) failed to download when the upload folder was under a
   dot-named directory
+
+## Done in Phase 5
+- Chit schemes, groups and tickets; auctions, bids, lot and tie handling; dividends by three methods
+- Instalments with receipts, prize payment, settlement, reversals; rules in `docs/chit-rules.md`
+- Chit money kept in its own accounts, journal and bank accounts, enforced by the database
 
 ## Verified on 29-12-2026 (Windows 11, Node 24, PostgreSQL 18, Chrome)
 - 73 API tests, 7 component tests, 5 browser tests passed; production build succeeded

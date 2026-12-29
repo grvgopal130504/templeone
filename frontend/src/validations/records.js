@@ -28,6 +28,7 @@ export const templeCreateSchema = templeSchema.extend({
   code: any.regex(/^[A-Za-z0-9]{2,8}$/, 'validation.code'),
 });
 export const bankSchema = z.object({
+  isChit: z.boolean().optional(),
   bankName: required,
   branch: any,
   accountName: required,

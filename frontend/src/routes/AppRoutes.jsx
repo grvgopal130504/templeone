@@ -7,6 +7,8 @@ import HundiDetail from '@/pages/HundiDetail';
 import Budgets from '@/pages/Budgets';
 import ExpenseDetail from '@/pages/ExpenseDetail';
 import Expenses from '@/pages/Expenses';
+import Chit from '@/pages/Chit';
+import ChitGroup from '@/pages/ChitGroup';
 import BankAccounts from '@/pages/BankAccounts';
 import ChangePassword from '@/pages/ChangePassword';
 import Committees from '@/pages/Committees';
@@ -59,6 +61,8 @@ export default function AppRoutes() {
           <Route path="expenses" element={<Expenses />} />
           <Route path="expenses/:id" element={<ExpenseDetail />} />
           <Route path="budgets" element={<Budgets />} />
+          <Route path="chit" element={<Chit />} />
+          <Route path="chit/:id" element={<ChitGroup />} />
           <Route path="accounts" element={<Accounts />} />
           <Route path="password" element={<ChangePassword />} />
         </Route>

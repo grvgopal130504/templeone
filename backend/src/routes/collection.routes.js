@@ -26,7 +26,7 @@ export function collectionRoutes(t) {
     const templeId = req.temple.id;
     const [funds, banks] = await Promise.all([
       donations.listFunds(templeId),
-      prisma.templeBankAccount.findMany({ where: { templeId, isActive: true }, select: { id: true, bankName: true, accountNumber: true } }),
+      prisma.templeBankAccount.findMany({ where: { templeId, isActive: true, isChit: false }, select: { id: true, bankName: true, accountNumber: true } }),
     ]);
     ok(res, {
       funds: funds.filter((f) => f.isActive).map(({ id, name, nameTa }) => ({ id, name, nameTa })),

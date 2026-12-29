@@ -18,8 +18,9 @@ function Accounts({ temple, manage }) {
   const list = useFetch(base);
   const [editing, setEditing] = useState(null);
 
-  const save = async (values) => {
-    await (editing.id ? api.patch(`${base}/${editing.id}`, values) : api.post(base, values));
+  const save = async ({ isChit, ...values }) => {
+    // The chit marking is set once, when the account is added.
+    await (editing.id ? api.patch(`${base}/${editing.id}`, values) : api.post(base, { ...values, isChit }));
     setEditing(null);
     list.reload();
   };
@@ -30,7 +31,7 @@ function Accounts({ temple, manage }) {
       <Loaded state={list}>
         {(rows) => (
           <DataTable rows={rows} columns={[
-            ['bank.bankName', (r) => <>{r.bankName}<span className="block text-muted">{r.branch}</span></>],
+            ['bank.bankName', (r) => <>{r.bankName}<span className="block text-muted">{r.branch}{r.isChit && ` · ${t('bank.chitTag')}`}</span></>],
             ['bank.accountName', (r) => r.accountName],
             ['bank.accountNumber', (r) => r.accountNumber],
             ['bank.ifsc', (r) => r.ifsc],
@@ -50,7 +51,7 @@ function Accounts({ temple, manage }) {
       </Loaded>
       {editing && (
         <Modal title={t(editing.id ? 'bank.edit' : 'bank.add')} onClose={() => setEditing(null)}>
-          <RecordForm fields={fields} schema={bankSchema} values={editing} onSubmit={save} onCancel={() => setEditing(null)} />
+          <RecordForm fields={editing.id ? fields : [...fields, { name: 'isChit', label: 'bank.isChit', type: 'checkbox' }]} schema={bankSchema} values={editing} onSubmit={save} onCancel={() => setEditing(null)} />
         </Modal>
       )}
     </>

@@ -145,6 +145,15 @@ export async function paymentVoucher(temple, p) {
     <div class="sign"><div>Paid by<br>${name(p.paidBy)}</div><div>Approved by<br>${name(expense.approvedBy)}</div><div>Received by / பெற்றவர்</div></div>`);
 }
 
+/** A simple two-column document, used for chit receipts and vouchers. */
+export async function slip(temple, title, rows, signatures, cancelled) {
+  return render(`${await letterhead(temple)}
+    ${cancelled ? '<div class="cancelled">REVERSED<br>ரத்து</div>' : ''}
+    <h2>${e(title)}</h2>
+    <table>${rows.map(([label, value]) => row(e(label), value)).join('')}</table>
+    <div class="sign">${signatures.map((s) => `<div>${e(s)}</div>`).join('')}</div>`);
+}
+
 export async function countingStatement(temple, c) {
   const lines = c.lines.map((l) => `<tr><td>${l.kind === 'NOTE' ? 'Note' : 'Coin'} ₹${l.denomination}</td><td class="num">${l.quantity}</td><td class="num">${formatINR(l.amount)}</td></tr>`).join('');
   const list = (title, items) => (items.length ? `<h2>${title}</h2><table>${items.map((i) => `<tr><td>${e(i)}</td></tr>`).join('')}</table>` : '');

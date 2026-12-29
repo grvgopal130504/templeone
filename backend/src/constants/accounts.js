@@ -41,3 +41,11 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   ['Purchases', 'கொள்முதல்'],
   ['Other expenses', 'பிற செலவுகள்'],
 ].map(([name, nameTa]) => ({ name, nameTa }));
+
+/** The chit book: kept apart from temple funds. */
+export const CHIT_CHART = {
+  CHIT_CASH: ['C1000', 'Chit Cash', 'சீட்டு ரொக்கம்', 'ASSET'],
+  CHIT_FUNDS: ['C2000', 'Chit Member Funds', 'சீட்டு உறுப்பினர் நிதி', 'LIABILITY'],
+  CHIT_PRIZE: ['C2100', 'Chit Prize Payable', 'செலுத்த வேண்டிய சீட்டுத் தொகை', 'LIABILITY'],
+  CHIT_COMMISSION: ['C4000', 'Chit Commission', 'சீட்டுக் கமிஷன்', 'INCOME'],
+};

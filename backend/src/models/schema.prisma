@@ -205,6 +205,7 @@ model TempleBankAccount {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   temple        Temple   @relation(fields: [templeId], references: [id])
+  isChit Boolean @default(false) @map("is_chit")
 
   @@unique([templeId, accountNumber])
   @@map("temple_bank_accounts")
@@ -249,6 +250,7 @@ model Member {
 
   familyLink FamilyMember?
   committees CommitteeMember[]
+  chitTickets ChitMember[]
 
   @@unique([id, templeId])
   @@index([templeId, status])
@@ -354,6 +356,7 @@ model Account {
   updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   temple    Temple             @relation(fields: [templeId], references: [id])
   lines     JournalEntryLine[]
+  book String @default("TEMPLE")
 
   @@unique([templeId, systemKey])
   @@unique([templeId, code])
@@ -381,6 +384,7 @@ model JournalEntry {
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   lines           JournalEntryLine[]
+  book String @default("TEMPLE")
 
   @@unique([templeId, financialYearId, entryNo])
   @@unique([id, templeId])
@@ -837,4 +841,185 @@ model BudgetLine {
 
   @@unique([budgetId, categoryId])
   @@map("budget_lines")
+}
+
+model ChitScheme {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name     String
+  chitValue          Decimal @map("chit_value") @db.Decimal(18, 2)
+  tickets            Int
+  commissionPercent  Decimal @map("commission_percent") @db.Decimal(5, 2)
+  maxDiscountPercent Decimal @map("max_discount_percent") @db.Decimal(5, 2)
+  dividendMethod     String  @map("dividend_method")
+  roundingUnit       Decimal @map("rounding_unit") @db.Decimal(18, 2)
+  isActive Boolean     @default(true) @map("is_active")
+  groups   ChitGroup[]
+
+  @@unique([templeId, name])
+  @@unique([id, templeId])
+  @@map("chit_schemes")
+}
+
+model ChitGroup {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  schemeId  String        @map("scheme_id") @db.Uuid
+  code      String
+  name      String
+  chitValue          Decimal @map("chit_value") @db.Decimal(18, 2)
+  tickets            Int
+  commissionPercent  Decimal @map("commission_percent") @db.Decimal(5, 2)
+  maxDiscountPercent Decimal @map("max_discount_percent") @db.Decimal(5, 2)
+  dividendMethod     String  @map("dividend_method")
+  roundingUnit       Decimal @map("rounding_unit") @db.Decimal(18, 2)
+  startDate DateTime      @map("start_date") @db.Date
+  status    String        @default("FORMING")
+  scheme    ChitScheme    @relation(fields: [schemeId, templeId], references: [id, templeId])
+  members   ChitMember[]
+  auctions  ChitAuction[]
+
+  @@unique([templeId, code])
+  @@unique([id, templeId])
+  @@map("chit_groups")
+}
+
+/// One ticket of a group. A person may hold more than one.
+model ChitMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  groupId  String             @map("group_id") @db.Uuid
+  ticketNo Int                @map("ticket_no")
+  memberId String             @map("member_id") @db.Uuid
+  group    ChitGroup          @relation(fields: [groupId, templeId], references: [id, templeId])
+  member   Member             @relation(fields: [memberId], references: [id])
+  dues     ChitContribution[]
+  payments ChitPayment[]
+  payouts  ChitPayout[]
+  bids     ChitBid[]
+  wins     ChitAuction[]
+
+  @@unique([groupId, ticketNo])
+  @@unique([id, templeId])
+  @@map("chit_members")
+}
+
+model ChitAuction {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  groupId        String             @map("group_id") @db.Uuid
+  month          Int
+  date           DateTime           @db.Date
+  status         String             @default("OPEN")
+  winnerId       String?            @unique @map("winner_id") @db.Uuid
+  method         String?
+  discount       Decimal?           @db.Decimal(18, 2)
+  commission     Decimal?           @db.Decimal(18, 2)
+  prize          Decimal?           @db.Decimal(18, 2)
+  closedBy       String?            @map("closed_by") @db.Uuid
+  journalEntryId String?            @unique @map("journal_entry_id") @db.Uuid
+  group          ChitGroup          @relation(fields: [groupId, templeId], references: [id, templeId])
+  winner         ChitMember?        @relation(fields: [winnerId], references: [id])
+  bids           ChitBid[]
+  dues           ChitContribution[]
+
+  @@unique([groupId, month])
+  @@unique([id, templeId])
+  @@map("chit_auctions")
+}
+
+model ChitBid {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  auctionId String      @map("auction_id") @db.Uuid
+  ticketId  String      @map("ticket_id") @db.Uuid
+  discount  Decimal     @db.Decimal(18, 2)
+  auction   ChitAuction @relation(fields: [auctionId, templeId], references: [id, templeId])
+  ticket    ChitMember  @relation(fields: [ticketId, templeId], references: [id, templeId])
+
+  @@unique([auctionId, ticketId])
+  @@map("chit_bids")
+}
+
+/// What a ticket owes for one month.
+model ChitContribution {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ticketId  String      @map("ticket_id") @db.Uuid
+  auctionId String      @map("auction_id") @db.Uuid
+  month     Int
+  gross     Decimal     @db.Decimal(18, 2)
+  /// This ticket's share of this month's auction.
+  share     Decimal     @db.Decimal(18, 2)
+  /// Dividend taken off this instalment.
+  dividend  Decimal     @db.Decimal(18, 2)
+  net       Decimal     @db.Decimal(18, 2)
+  paid      Decimal     @default(0) @db.Decimal(18, 2)
+  ticket    ChitMember  @relation(fields: [ticketId, templeId], references: [id, templeId])
+  auction   ChitAuction @relation(fields: [auctionId, templeId], references: [id, templeId])
+
+  @@unique([ticketId, month])
+  @@map("chit_contributions")
+}
+
+model ChitPayment {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ticketId       String   @map("ticket_id") @db.Uuid
+  receiptNo      String   @map("receipt_no")
+  date           DateTime @db.Date
+  amount         Decimal  @db.Decimal(18, 2)
+  method         String
+  reference      String?
+  bankAccountId  String?  @map("bank_account_id") @db.Uuid
+  status         String   @default("PAID")
+  reverseReason  String?  @map("reverse_reason")
+  journalEntryId String   @unique @map("journal_entry_id") @db.Uuid
+  allocations    Json
+  collectedBy    String   @map("collected_by") @db.Uuid
+  idempotencyKey String   @map("idempotency_key") @db.Uuid
+  ticket         ChitMember @relation(fields: [ticketId, templeId], references: [id, templeId])
+
+  @@unique([templeId, receiptNo])
+  @@unique([templeId, idempotencyKey])
+  @@map("chit_payments")
+}
+
+model ChitPayout {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ticketId  String     @map("ticket_id") @db.Uuid
+  auctionId String?    @map("auction_id") @db.Uuid
+  kind      String
+  voucherNo String     @map("voucher_no")
+  guarantor String?
+  date           DateTime @db.Date
+  amount         Decimal  @db.Decimal(18, 2)
+  method         String
+  reference      String?
+  bankAccountId  String?  @map("bank_account_id") @db.Uuid
+  status         String   @default("PAID")
+  reverseReason  String?  @map("reverse_reason")
+  journalEntryId String   @unique @map("journal_entry_id") @db.Uuid
+  paidBy    String     @map("paid_by") @db.Uuid
+  ticket    ChitMember @relation(fields: [ticketId, templeId], references: [id, templeId])
+
+  @@unique([templeId, voucherNo])
+  @@map("chit_payouts")
 }

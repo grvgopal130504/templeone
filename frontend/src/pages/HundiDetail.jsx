@@ -161,7 +161,7 @@ function Detail({ temple, can }) {
               <FormDialog title="hundi.deposit" onClose={() => setDialog(null)} schema={depositSchema} values={{ date: todayIST(), amount: c.cashTotal }}
                 onSubmit={(values) => step('deposit', values)}
                 fields={[
-                  { name: 'bankAccountId', label: 'pay.bank', options: (options.data ?? []).filter((b) => b.isActive).map((b) => [b.id, `${b.bankName} ${b.accountNumber.slice(-4)}`]), wide: true },
+                  { name: 'bankAccountId', label: 'pay.bank', options: (options.data ?? []).filter((b) => b.isActive && !b.isChit).map((b) => [b.id, `${b.bankName} ${b.accountNumber.slice(-4)}`]), wide: true },
                   { name: 'amount', label: 'pay.amount' },
                   { name: 'date', label: 'pay.date', type: 'date' },
                   { name: 'slipNumber', label: 'hundi.slipNumber' },

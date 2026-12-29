@@ -25,7 +25,7 @@ export function expenseRoutes(t) {
     const [categories, vendors, banks] = await Promise.all([
       expenses.listCategories(templeId),
       prisma.vendor.findMany({ where: { templeId, isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-      prisma.templeBankAccount.findMany({ where: { templeId, isActive: true }, select: { id: true, bankName: true, accountNumber: true } }),
+      prisma.templeBankAccount.findMany({ where: { templeId, isActive: true, isChit: false }, select: { id: true, bankName: true, accountNumber: true } }),
     ]);
     ok(res, {
       categories: categories.filter((c) => c.isActive).map(({ id, name, nameTa }) => ({ id, name, nameTa })),

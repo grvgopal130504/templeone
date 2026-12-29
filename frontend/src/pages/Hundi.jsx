@@ -116,7 +116,7 @@ function Digital({ temple, can }) {
         <FormDialog title="hundi.addDigital" onClose={() => setAdding(false)} schema={digitalSchema} values={{ date: todayIST() }}
           onSubmit={async (values) => { await api.post(`${base}/hundi/digital`, values); done(); }}
           fields={[
-            { name: 'bankAccountId', label: 'pay.bank', options: (banks.data ?? []).filter((b) => b.isActive).map((b) => [b.id, `${b.bankName} ${b.accountNumber.slice(-4)}`]), wide: true },
+            { name: 'bankAccountId', label: 'pay.bank', options: (banks.data ?? []).filter((b) => b.isActive && !b.isChit).map((b) => [b.id, `${b.bankName} ${b.accountNumber.slice(-4)}`]), wide: true },
             { name: 'date', label: 'pay.date', type: 'date' },
             { name: 'amount', label: 'pay.amount' },
             { name: 'reference', label: 'pay.reference' },

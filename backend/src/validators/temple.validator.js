@@ -51,7 +51,8 @@ const bankFields = {
   accountNumber: z.string().trim().regex(/^[0-9]{6,20}$/, '6 to 20 digits'),
   ifsc: z.string().trim().toUpperCase().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter a valid IFSC code'),
 };
-export const bankCreateSchema = z.strictObject(bankFields);
+// Whether an account holds chit money is decided when it is added.
+export const bankCreateSchema = z.strictObject({ ...bankFields, isChit: z.boolean().default(false) });
 export const bankUpdateSchema = z.strictObject({ ...bankFields, isActive: z.boolean() }).partial();
 
 const committeeFields = { name: text(120), kind: z.enum(['TRUSTEE_BOARD', 'COMMITTEE']), description: optionalText(500) };

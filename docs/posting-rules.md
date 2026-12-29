@@ -30,3 +30,15 @@ reversal entry linked to the original.
 - Budgets post nothing.
 - Valuables (gold, silver, articles) are registered but never posted as income.
 - Chit money is not part of this ledger (Phase 5 keeps it separate).
+
+## Chit book (separate from temple funds)
+
+| Event | Debit | Credit |
+|---|---|---|
+| Instalment received | Chit Cash or chit bank account | Chit Member Funds |
+| Auction closed | Chit Member Funds | Chit Prize Payable (prize) and Chit Commission (commission) |
+| Prize paid | Chit Prize Payable | Chit Cash or chit bank account |
+| Settlement of dividends | Chit Member Funds | Chit Cash or chit bank account |
+| Any reversal | the original credits | the original debits |
+
+A dividend posts nothing: it only reduces what a ticket has to pay.
