@@ -12,47 +12,66 @@ changing it. The screens only hide what the API would refuse.
 A temple the user cannot access answers 404, the same as one that does not exist.
 
 ## Matrix
-| Permission | Super | Org Admin | Temple Admin | Trustee | Treasurer | Accountant | Collection Agent | Committee Member | Auditor | Member |
-|---|---|---|---|---|---|---|---|---|---|---|
-| organisation:manage | Y | | | | | | | | | |
-| temple:create | Y | Y | | | | | | | | |
-| temple:read | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| temple:update | Y | Y | Y | | | | | | | |
-| bank:read | Y | Y | Y | Y | Y | Y | | | Y | |
-| bank:manage | Y | Y | Y | | Y | | | | | |
-| committee:read | Y | Y | Y | Y | Y | Y | | Y | Y | |
-| committee:manage | Y | Y | Y | | | | | | | |
-| member:read | Y | Y | Y | Y | Y | Y | Y | Y | Y | |
-| member:manage | Y | Y | Y | | | | | | | |
-| member:import | Y | Y | Y | | | | | | | |
-| member:export | Y | Y | Y | Y | | | | | Y | |
-| user:read | Y | Y | Y | | | | | | | |
-| user:manage | Y | Y | Y | | | | | | | |
-| audit:read | Y | Y | Y | Y | | | | | Y | |
-| account:read | Y | Y | Y | Y | Y | Y | | | Y | |
-| collection:read | Y | Y | Y | Y | Y | Y | Y | | Y | |
-| collection:read_all | Y | Y | Y | Y | Y | Y | | | Y | |
-| collection:create | Y | Y | Y | | Y | Y | Y | | | |
-| collection:cancel | Y | Y | Y | | Y | | | | | |
-| subscription:manage | Y | Y | Y | | Y | | | | | |
-| fund:manage | Y | Y | Y | | Y | | | | | |
-| hundi:read | Y | Y | Y | Y | Y | Y | | Y | Y | |
-| hundi:manage | Y | Y | Y | | | | | | | |
-| hundi:count | Y | Y | Y | Y | | | | Y | | |
-| hundi:verify | Y | Y | Y | Y | Y | | | | | |
-| hundi:post | Y | Y | Y | | Y | Y | | | | |
-| hundi:deposit | Y | Y | Y | | Y | Y | | | | |
-| hundi:approve | Y | Y | Y | | Y | | | | | |
-| expense:read | Y | Y | Y | Y | Y | Y | | Y | Y | |
-| expense:create | Y | Y | Y | | Y | Y | | Y | | |
-| expense:approve | Y | Y | Y | Y | Y | | | | | |
-| expense:pay | Y | Y | Y | | Y | Y | | | | |
-| expense:configure | Y | Y | Y | | Y | Y | | | | |
-| budget:read | Y | Y | Y | Y | Y | Y | | Y | Y | |
-| budget:manage | Y | Y | Y | | Y | Y | | | | |
-| budget:approve | Y | Y | Y | Y | Y | | | | | |
+Generated from `backend/src/constants/permissions.js` on 29-12-2026.
 
-`audit:read` is reserved: there is no audit log screen yet.
+| Permission | SUPER_ADMIN | ORG_ADMIN | TEMPLE_ADMIN | TRUSTEE | TREASURER | ACCOUNTANT | COLLECTION_AGENT | COMMITTEE_MEMBER | AUDITOR | MEMBER |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `organisation:manage` | yes |  |  |  |  |  |  |  |  |  |
+| `temple:create` | yes | yes |  |  |  |  |  |  |  |  |
+| `temple:read` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `temple:update` | yes | yes | yes |  |  |  |  |  |  |  |
+| `bank:read` | yes | yes | yes | yes | yes | yes |  |  | yes |  |
+| `bank:manage` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `committee:read` | yes | yes | yes | yes | yes | yes |  | yes | yes |  |
+| `committee:manage` | yes | yes | yes |  |  |  |  |  |  |  |
+| `member:read` | yes | yes | yes | yes | yes | yes | yes | yes | yes |  |
+| `member:manage` | yes | yes | yes |  |  |  |  |  |  |  |
+| `member:import` | yes | yes | yes |  |  |  |  |  |  |  |
+| `member:export` | yes | yes | yes | yes |  |  |  |  | yes |  |
+| `user:read` | yes | yes | yes |  |  |  |  |  |  |  |
+| `user:manage` | yes | yes | yes |  |  |  |  |  |  |  |
+| `audit:read` | yes | yes | yes | yes |  |  |  |  | yes |  |
+| `account:read` | yes | yes | yes | yes | yes | yes |  |  | yes |  |
+| `collection:read` | yes | yes | yes | yes | yes | yes | yes |  | yes |  |
+| `collection:read_all` | yes | yes | yes | yes | yes | yes |  |  | yes |  |
+| `collection:create` | yes | yes | yes |  | yes | yes | yes |  |  |  |
+| `collection:cancel` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `subscription:manage` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `fund:manage` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `hundi:read` | yes | yes | yes | yes | yes | yes |  | yes | yes |  |
+| `hundi:manage` | yes | yes | yes |  |  |  |  |  |  |  |
+| `hundi:count` | yes | yes | yes | yes |  |  |  | yes |  |  |
+| `hundi:verify` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `hundi:post` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `hundi:deposit` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `hundi:approve` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `expense:read` | yes | yes | yes | yes | yes | yes |  | yes | yes |  |
+| `expense:create` | yes | yes | yes |  | yes | yes |  | yes |  |  |
+| `expense:approve` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `expense:pay` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `expense:configure` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `budget:read` | yes | yes | yes | yes | yes | yes |  | yes | yes |  |
+| `budget:manage` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `budget:approve` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `festival:read` | yes | yes | yes | yes | yes | yes | yes | yes | yes |  |
+| `festival:manage` | yes | yes | yes |  | yes |  |  | yes |  |  |
+| `festival:settle` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `account:manage` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `voucher:create` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `voucher:approve` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `bank:reconcile` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `year:close` | yes | yes | yes | yes | yes |  |  |  |  |  |
+| `chit:read` | yes | yes | yes | yes | yes | yes |  |  | yes |  |
+| `chit:manage` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `chit:auction` | yes | yes | yes |  | yes |  |  |  |  |  |
+| `chit:collect` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `chit:payout` | yes | yes | yes |  | yes | yes |  |  |  |  |
+| `chit:reverse` | yes | yes | yes | yes | yes |  |  |  |  |  |
+
+## Second-person rules
+- Expenses and vouchers: the person who entered one cannot approve it; an expense approver cannot pay it
+- Hundi: the person who entered the count cannot verify it
+- Chit: whoever closed an auction cannot pay its prize
 
 ## Extra rules
 - Whoever entered, edited or submitted an expense cannot approve it, and whoever prepared a budget
@@ -69,3 +88,4 @@ A temple the user cannot access answers 404, the same as one that does not exist
 - Bank account numbers are masked for roles without `bank:manage`.
 - A deactivated temple is read-only, except for reactivating it and managing access.
 - **Member** has no access to member records. Own-record screens are not built yet.
+

@@ -1,6 +1,6 @@
 # NEXORA: Temple Management & Financial Accountability System
 
-Current state: **Phase 4 of 9** (expenses, vendors, approvals, budgets). See `PROJECT_STATUS.md`.
+Phases 1 to 9 are built. Some items in the specification are not: see "Not built" in `PROJECT_STATUS.md`.
 
 ## Requirements
 - Node.js 22.12 or later
@@ -30,6 +30,7 @@ After pulling new code, run `npm install` and `npm run db:setup` again.
 
 After the first sign-in: add an organisation, then a temple, then members and temple access.
 For expenses: two people are needed: one enters and pays, the other approves.
+Accounting: enter opening balances once under Accounts, Vouchers ("Opening balances").
 For money: add a bank account (needed for UPI and deposits) and a Hundi box. Posting rules are
 in `docs/posting-rules.md`.
 
@@ -42,7 +43,11 @@ npm test                          # API tests (real PostgreSQL, wipes nexora_tes
 npx playwright install chromium   # once
 npm run test:e2e                  # browser tests against the development database
 ```
+The browser tests sign in many times: set `AUTH_RATE_LIMIT=1000` in `backend/.env` for them.
 
 ## Password reset
 No email provider is configured. In development the reset link is printed in the API log.
 Nothing is emailed. In production no link is issued anywhere until a provider is added.
+
+## Deployment and backup
+See `docs/deployment.md`. Chit rules are in `docs/chit-rules.md`.

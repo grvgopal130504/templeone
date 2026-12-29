@@ -12,7 +12,7 @@ Last updated: 29-12-2026
 | 6 | Festivals and events | Done |
 | 7 | Full accounting and banking | Done |
 | 8 | Live dashboard, reports, exports | Done |
-| 9 | Testing, security hardening, deployment | Not started |
+| 9 | Testing, security hardening, deployment | Built; Docker images not yet built or run |
 
 ## Done in Phase 1
 - Login, logout, bcrypt, 15-minute access token (memory only), rotating refresh token in an
@@ -68,65 +68,61 @@ Last updated: 29-12-2026
 ## Done in Phase 8
 - Dashboard of live figures and charts; 17 reports with PDF, Excel and CSV (formulas neutralised)
 
+## Done in Phase 9
+- Temporary passwords must be replaced at first sign-in; administrators can reset a password
+- One log line per request, a general rate limit, temple-isolation tests for the later modules
+- Vulnerable packages replaced through `overrides`; `npm audit` reports none
+- Dockerfiles, production Compose file, backup and restore scripts, `docs/deployment.md`
+
 ## Verified on 29-12-2026 (Windows 11, Node 24, PostgreSQL 18, Chrome)
-- 73 API tests, 7 component tests, 5 browser tests passed; production build succeeded
-- All five migrations applied with `npm run db:migrate`; `prisma migrate diff` reports no
-  differences (check constraints, partial indexes and triggers are added by hand)
-- Receipt, counting statement and payment voucher PDFs inspected: Tamil shapes correctly
+- 92 API tests, 7 component tests, 9 browser tests passed; production build succeeded
+- `npm audit --omit=dev`: 0 vulnerabilities
+- Backup restored into an empty database: counts matched, entries balanced, triggers present
+- Receipt, counting statement, payment voucher and donation report PDFs: Tamil shapes correctly
 
 ## Not yet verified
-- `npm run db:up` (Docker Desktop was paused) and PostgreSQL 16, which Docker Compose uses
-- Printing from the browser's print dialog, and on a real printer
-- Import of a file saved by real Excel
+- Building and running the Docker images and `npm run db:up` (Docker was not running)
+- PostgreSQL 16, which the development Compose file uses
+- Printing on a real printer; import of a file saved by real Excel
+- Excel and PDF exports of every report (one was opened; the others share the same code)
+- Chit receipt PDF has not been looked at
+- The new screens were not checked by eye in Tamil, dark theme or phone width
+
+## Not built
+- **Member sign-in to own records**, and a notifications module (the specification lists both)
+- **Online payments, SMS and email**: no provider chosen; the reset email is a labelled sandbox
+- Audit log has a report (with export) but no dedicated search screen
+- One approval level only; no second approver for large amounts
+- Cash handover sign-off for collectors
+- Chit commission reaches temple funds only by hand; no chit notices or member signatures
+- Alerts and central log storage
 
 ## Known issues
-- **No opening balances yet** (Phase 7), so Cash in Hand and bank balances can go negative when
-  expenses are paid from money held before the system was used
-- One approval level: there is no second approver for large amounts
 - A budget warns when exceeded but does not block approval
-- Cash and bank reconciliation is Phase 7; festival-linked expenses come with Phase 6
-- **No online payment gateway.** UPI, bank and online payments are recorded by hand with their
-  reference. Nothing confirms them against the bank.
-- Collector summary shows what each person took in; there is no cash handover sign-off yet
-- No screen to close a financial year or enter manual vouchers (Phase 7). Posting into a year
-  marked closed in the database is already refused.
-- Reports are on screen only; PDF, Excel and CSV exports come in Phase 8
-- The dashboard shows no financial figures yet (Phase 8)
-- PDFs need Chrome or Edge on the server (`CHROME_PATH`); a deployment image must include one
-- Sandha plan amount and start date cannot be edited: end the plan and add another
-- `npm audit --omit=dev` reports 6 high and 1 moderate, inside ExcelJS (`unzipper`, `uuid`) and
-  the Prisma command-line tool. The offered fixes are breaking version changes.
-- Temporary passwords are not forced to change at first sign-in; no screen to edit a user
-- No audit log screen; members cannot sign in to see their own records
+- UPI, bank and online payments are recorded by hand; only bank reconciliation confirms them
 - Server validation and import error messages are in English only
-- Phone-width tables scroll sideways; the built frontend is one file over 500 kB
+- Phone-width tables scroll sideways; the main script is over 500 kB
+- Sandha plan amount and start date cannot be edited: end the plan and add another
 - Tests print a `pg` deprecation warning from queries Prisma runs inside transactions
-- If `npm install` fails with "Cannot read properties of null (reading 'edgesOut')", run
-  `npm install --legacy-peer-deps`
 - The Vite dev server can miss styles used only by newly added files: restart it
+- Restart the API after `prisma generate`
 
 ## Decisions (change if needed)
-- Project root is the `Nexora_Temple` folder itself
-- Prisma 7 with the PostgreSQL driver adapter; Zod for validation
-- Schema in `backend/src/models/`, migrations in `backend/migrations/`
-- Sign-in by email
+- Project root is the `Nexora_Temple` folder; Prisma 7 with the PostgreSQL driver adapter
 - Temple records live under `/api/v1/temples/:templeId/...`, so every query has a checked temple
-- Member ID `CODE-M-000001`, family ID `CODE-F-00001`; temple codes are unique and fixed
-- Records are deactivated or given a status, not deleted (families and committee seats can be removed)
-- TanStack Table is held at version 8
-- Expenses are booked when approved (dated on the bill date), not when paid
-- Puppeteer-core drives an installed browser, so no browser is downloaded
-- Hundi: at least 2 witnesses and Indian notes and coins by default, both set per temple
-- A Hundi box with only valuables is posted without an accounting entry
-- Reversing a Hundi posting or approving a difference needs `hundi:approve`
+- Records are deactivated or given a status, not deleted
+- Expenses are booked when approved, not when paid
+- Hundi: at least 2 witnesses and Indian notes and coins by default, set per temple
+- Chit: duration equals the number of tickets; commission stays in the chit books; no legal limits assumed
+- Year closing moves the surplus to the General Fund and cannot be undone
+- A bank reconciliation is saved only when the statement matches exactly
 
 ## Open questions
+- Does HR&CE or another endowment procedure apply to Hundi opening? Confirm before real use
+- Are the chit groups registered as required? Confirm limits with a qualified professional
+- Which payment gateway, SMS and email providers?
 - Should large expenses need two approvers, and above what amount?
-- **Does HR&CE or another endowment procedure apply to Hundi opening?** The current steps are a
-  general design and need confirming before real use.
-- Payment gateway and SMS providers (needed for online collection)
-- Email provider for password reset (needed before production)
 - Which members need their own sign-in?
 
 ## How to run
-See `README.md`.
+See `README.md`; deployment in `docs/deployment.md`.

@@ -6,3 +6,6 @@ backend/src/uploads/*
 !backend/src/uploads/.gitkeep
 test-results/
 playwright-report/
+deploy/prod.env
+backups/
+~$*

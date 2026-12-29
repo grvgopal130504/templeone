@@ -1,0 +1,38 @@
+# Production stack. Values come from deploy/prod.env (see deploy/prod.env.example).
+# Put an HTTPS proxy in front of "web": sign-in cookies are only sent over HTTPS.
+name: nexora-prod
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/prod.env}
+      POSTGRES_DB: nexora
+    volumes: [nexora-db:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexora"]
+      interval: 5s
+      retries: 10
+  api:
+    build: { context: ., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://nexora:${POSTGRES_PASSWORD}@db:5432/nexora
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in deploy/prod.env}
+      APP_URL: ${APP_URL:?set in deploy/prod.env}
+      CORS_ORIGINS: ${APP_URL}
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    volumes: [nexora-uploads:/data/uploads]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["${WEB_BIND:-127.0.0.1:8080}:80"]
+volumes:
+  nexora-db:
+  nexora-uploads:
