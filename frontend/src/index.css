@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-navy: #14244a;
+  --color-gold: #d4a63a;
+  --color-saffron: #e8751a;
+  --font-sans: system-ui, 'Segoe UI', 'Noto Sans Tamil', 'Nirmala UI', sans-serif;
+}
+
+:root { --bg: #f7f6f2; --card: #ffffff; --fg: #1e293b; --muted: #5b6678; --line: #e2e0d8; }
+.dark { --bg: #0c1224; --card: #141c33; --fg: #e8ebf3; --muted: #9ca7bd; --line: #28324f; color-scheme: dark; }
+
+body { @apply bg-bg text-fg antialiased; }
+:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 2px; }

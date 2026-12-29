@@ -1,0 +1,47 @@
+// The permission matrix. It is seeded into the database, which is what the API reads.
+// docs/permissions.md describes the same table: change both together.
+export const PERMISSIONS = [
+  'organisation:manage',
+  'temple:create', 'temple:read', 'temple:update',
+  'bank:read', 'bank:manage',
+  'committee:read', 'committee:manage',
+  'member:read', 'member:manage', 'member:import', 'member:export',
+  'user:read', 'user:manage',
+  'audit:read',
+  'account:read',
+  'collection:read', 'collection:read_all', 'collection:create', 'collection:cancel',
+  'subscription:manage', 'fund:manage',
+  'hundi:read', 'hundi:manage', 'hundi:count', 'hundi:verify', 'hundi:post', 'hundi:deposit', 'hundi:approve',
+  'expense:read', 'expense:create', 'expense:approve', 'expense:pay', 'expense:configure',
+  'budget:read', 'budget:manage', 'budget:approve',
+];
+
+const read = ['temple:read', 'committee:read', 'member:read'];
+const books = ['account:read', 'collection:read', 'collection:read_all', 'hundi:read', 'expense:read', 'budget:read'];
+
+export const MATRIX = {
+  SUPER_ADMIN: PERMISSIONS,
+  ORG_ADMIN: PERMISSIONS.filter((p) => p !== 'organisation:manage'),
+  TEMPLE_ADMIN: PERMISSIONS.filter((p) => !['organisation:manage', 'temple:create'].includes(p)),
+  TRUSTEE: [...read, ...books, 'bank:read', 'member:export', 'audit:read', 'hundi:count', 'hundi:verify', 'expense:approve', 'budget:approve'],
+  TREASURER: [
+    ...read, ...books, 'bank:read', 'bank:manage', 'collection:create', 'collection:cancel', 'subscription:manage', 'fund:manage',
+    'hundi:verify', 'hundi:post', 'hundi:deposit', 'hundi:approve',
+    'expense:create', 'expense:approve', 'expense:pay', 'expense:configure', 'budget:manage', 'budget:approve',
+  ],
+  ACCOUNTANT: [
+    ...read, ...books, 'bank:read', 'collection:create', 'hundi:post', 'hundi:deposit',
+    'expense:create', 'expense:pay', 'expense:configure', 'budget:manage',
+  ],
+  // Sees only the receipts they issued (no collection:read_all).
+  COLLECTION_AGENT: ['temple:read', 'member:read', 'collection:read', 'collection:create'],
+  COMMITTEE_MEMBER: [...read, 'hundi:read', 'hundi:count', 'expense:read', 'expense:create', 'budget:read'],
+  AUDITOR: [...read, ...books, 'bank:read', 'member:export', 'audit:read'],
+  // "Own records only": no access to other members. Own-record screens are not built yet.
+  MEMBER: ['temple:read'],
+};
+
+/** Roles that apply across a whole organisation or system, stored in user_roles. */
+export const GLOBAL_ROLES = ['SUPER_ADMIN', 'ORG_ADMIN'];
+/** Roles granted per temple, stored in user_temple_access. */
+export const TEMPLE_ROLES = Object.keys(MATRIX).filter((r) => !GLOBAL_ROLES.includes(r));

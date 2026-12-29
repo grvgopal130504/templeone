@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import DataTable from '@/components/DataTable';
+import { PageHeader } from '@/components/Page';
+import RecordForm from '@/components/RecordForm';
+import { Alert, Button } from '@/components/ui';
+import { ConfirmDialog, Modal } from '@/components/ui/dialog';
+import { useAuth } from '@/context/AuthContext';
+import { usePreferences } from '@/context/PreferencesContext';
+import { useTemples } from '@/context/TempleContext';
+import { useFetch } from '@/hooks/useFetch';
+import { contactFields } from '@/modules/fields';
+import { api, errorKey } from '@/services/api';
+import { templeCreateSchema, templeSchema } from '@/validations/records';
+import TempleSettings from '@/modules/TempleSettings';
+
+export default function Temples() {
+  const { user } = useAuth();
+  const { t, lang } = usePreferences();
+  const { temples, loading, failed, select, temple: current, reload } = useTemples();
+  const [editing, setEditing] = useState(null); // {} for a new temple
+  const [changing, setChanging] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const canCreate = user.roles.some((r) => r === 'SUPER_ADMIN' || r === 'ORG_ADMIN');
+  const organisations = useFetch(canCreate ? '/organisations' : null);
+
+  const months = Array.from({ length: 12 }, (_, i) => [i + 1, new Intl.DateTimeFormat(lang === 'ta' ? 'ta-IN' : 'en-IN', { month: 'long' }).format(new Date(2026, i, 1))]);
+  const isNew = editing && !editing.id;
+  const fields = [
+    ...(isNew
+      ? [
+          { name: 'organisationId', label: 'temple.organisation', options: (organisations.data ?? []).map((o) => [o.id, o.name]) },
+          { name: 'code', label: 'temple.code' },
+        ]
+      : []),
+    { name: 'name', label: 'temple.name' },
+    { name: 'nameTa', label: 'temple.nameTa' },
+    { name: 'fyStartMonth', label: 'temple.fy', options: months },
+    ...contactFields,
+  ];
+
+  const save = async (values) => {
+    if (isNew) {
+      const { data } = await api.post('/temples', values);
+      select(data.data.id);
+    } else {
+      await api.patch(`/temples/${editing.id}`, values);
+    }
+    await reload();
+    setEditing(null);
+  };
+
+  const toggle = async () => {
+    try {
+      await api.patch(`/temples/${changing.id}`, { isActive: !changing.isActive });
+      await reload();
+      setChanging(null);
+    } catch (error) {
+      setChanging({ ...changing, error: t(errorKey(error)) });
+    }
+  };
+
+  if (loading) return <p role="status">{t('common.loading')}</p>;
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t('nav.temples')}>
+        {canCreate && <Button onClick={() => setEditing({ fyStartMonth: 4 })}>{t('temple.add')}</Button>}
+      </PageHeader>
+      {failed && <Alert>{t('error.generic')}</Alert>}
+      <DataTable
+        rows={temples}
+        columns={[
+          ['temple.code', (r) => r.code],
+          ['temple.name', (r) => <>{r.name}{r.nameTa && <span className="block text-muted">{r.nameTa}</span>}</>],
+          ['temple.organisation', (r) => r.organisation.name],
+          ['field.city', (r) => r.city],
+          ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
+          ['common.actions', (r) => (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" aria-pressed={current?.id === r.id} onClick={() => select(r.id)}>{current?.id === r.id ? '✓ ' : ''}{t('common.view')}</Button>
+              {r.permissions.includes('temple:update') && (
+                <>
+                  <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
+                  <Button variant="outline" onClick={() => setSettings(r)}>{t('temple.settings')}</Button>
+                  <Button variant="ghost" onClick={() => setChanging(r)}>
+                    {t(r.isActive ? 'common.deactivate' : 'common.activate')}
+                  </Button>
+                </>
+              )}
+            </div>
+          )],
+        ]}
+      />
+      {changing && <ConfirmDialog title={changing.name} message={t('temple.statusConfirm')} error={changing.error} onConfirm={toggle} onClose={() => setChanging(null)} />}
+      {settings && (
+        <Modal title={t('temple.settings')} onClose={() => setSettings(null)}>
+          <TempleSettings temple={settings} onSaved={async () => { await reload(); setSettings(null); }} />
+        </Modal>
+      )}
+      {editing && (!isNew || organisations.data) && (
+        <Modal title={t(isNew ? 'temple.add' : 'temple.edit')} onClose={() => setEditing(null)}>
+          <RecordForm fields={fields} schema={isNew ? templeCreateSchema : templeSchema} values={editing} onSubmit={save} onCancel={() => setEditing(null)} />
+        </Modal>
+      )}
+    </div>
+  );
+}

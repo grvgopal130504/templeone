@@ -1,0 +1,17 @@
+import { z } from 'zod';
+
+// Messages are translation keys. The server validates everything again.
+const required = z.string().trim().min(1, 'validation.required');
+const any = z.string().trim();
+const amount = any.refine((v) => /^\d{1,13}(\.\d{1,2})?$/.test(v) && /[1-9]/.test(v), 'validation.amount');
+
+export const expenseSchema = z
+  .object({ date: required, categoryId: required, vendorId: any, payeeName: any, description: required, billNumber: any, amount })
+  .refine((v) => v.vendorId || v.payeeName, { path: ['payeeName'], message: 'validation.required' });
+export const paymentSchema = z
+  .object({ date: required, amount, method: required, reference: any, bankAccountId: any })
+  .refine((v) => v.method === 'CASH' || (v.reference && v.bankAccountId), { path: ['reference'], message: 'validation.required' });
+export const vendorSchema = z.object({ name: required, phone: any, address: any, gstin: any });
+export const categorySchema = z.object({ name: required, nameTa: any });
+export const commentSchema = z.object({ comment: any });
+export const reasonSchema = z.object({ reason: required });

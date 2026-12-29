@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import DataTable from '@/components/DataTable';
+import { Loaded, PageHeader } from '@/components/Page';
+import RecordForm from '@/components/RecordForm';
+import { Alert, Button } from '@/components/ui';
+import { ConfirmDialog, Modal } from '@/components/ui/dialog';
+import { useAuth } from '@/context/AuthContext';
+import { usePreferences } from '@/context/PreferencesContext';
+import { useFetch } from '@/hooks/useFetch';
+import { api, errorKey } from '@/services/api';
+import { formatDateTime } from '@/utils/format';
+import { userSchema } from '@/validations/records';
+
+function Accounts({ user }) {
+  const { t } = usePreferences();
+  const list = useFetch('/users');
+  const organisations = useFetch('/organisations');
+  const [adding, setAdding] = useState(false);
+  const [changing, setChanging] = useState(null);
+  const superAdmin = user.roles.includes('SUPER_ADMIN');
+
+  const create = async (values) => {
+    await api.post('/users', values);
+    setAdding(false);
+    list.reload();
+  };
+  const toggle = async () => {
+    try {
+      await api.patch(`/users/${changing.id}`, { isActive: !changing.isActive });
+      setChanging(null);
+      list.reload();
+    } catch (error) {
+      setChanging({ ...changing, error: t(errorKey(error)) });
+    }
+  };
+  const mayChange = (r) => r.id !== user.id && (superAdmin || !r.roles.some((x) => x === 'SUPER_ADMIN' || x === 'ORG_ADMIN'));
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t('nav.users')}>
+        <Button disabled={!organisations.data?.length} onClick={() => setAdding(true)}>{t('user.add')}</Button>
+      </PageHeader>
+      <Loaded state={list}>
+        {(rows) => (
+          <DataTable rows={rows} columns={[
+            ['user.fullName', (r) => <>{r.fullName}<span className="block text-muted">{r.roles.map((x) => t(`role.${x}`)).join(', ')}</span></>],
+            ['field.email', (r) => r.email],
+            ['temple.organisation', (r) => r.organisation?.name],
+            ['user.lastLogin', (r) => (r.lastLoginAt ? formatDateTime(r.lastLoginAt) : '—')],
+            ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
+            ['common.actions', (r) => mayChange(r) && (
+              <Button variant="ghost" onClick={() => setChanging(r)}>{t(r.isActive ? 'common.deactivate' : 'common.activate')}</Button>
+            )],
+          ]} />
+        )}
+      </Loaded>
+      {adding && (
+        <Modal title={t('user.add')} onClose={() => setAdding(false)}>
+          <RecordForm
+            fields={[
+              { name: 'organisationId', label: 'temple.organisation', options: organisations.data.map((o) => [o.id, o.name]), wide: true },
+              { name: 'fullName', label: 'user.fullName' },
+              { name: 'email', label: 'field.email', type: 'email' },
+              { name: 'password', label: 'user.tempPassword', type: 'password' },
+              ...(superAdmin ? [{ name: 'orgAdmin', label: 'user.orgAdmin', type: 'checkbox' }] : []),
+            ]}
+            schema={userSchema} onSubmit={create} onCancel={() => setAdding(false)}
+          />
+        </Modal>
+      )}
+      {changing && (
+        <ConfirmDialog title={changing.fullName} message={t('user.statusConfirm')} error={changing.error} onConfirm={toggle} onClose={() => setChanging(null)} />
+      )}
+    </div>
+  );
+}
+
+export default function Users() {
+  const { user } = useAuth();
+  const { t } = usePreferences();
+  const allowed = user.roles.some((r) => r === 'SUPER_ADMIN' || r === 'ORG_ADMIN');
+  return allowed ? <Accounts user={user} /> : <Alert>{t('common.noAccess')}</Alert>;
+}

@@ -1,0 +1,840 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organisation {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users     User[]
+  temples   Temple[]
+
+  @@map("organisations")
+}
+
+model User {
+  id                  String               @id @default(uuid()) @db.Uuid
+  organisationId      String?              @map("organisation_id") @db.Uuid
+  email               String               @unique
+  fullName            String               @map("full_name")
+  passwordHash        String               @map("password_hash")
+  isActive            Boolean              @default(true) @map("is_active")
+  failedLoginCount    Int                  @default(0) @map("failed_login_count")
+  lockedUntil         DateTime?            @map("locked_until") @db.Timestamptz(3)
+  tokenVersion        Int                  @default(0) @map("token_version")
+  lastLoginAt         DateTime?            @map("last_login_at") @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation        Organisation?        @relation(fields: [organisationId], references: [id])
+  roles               UserRole[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  templeAccess        UserTempleAccess[]
+
+  @@index([organisationId])
+  @@map("users")
+}
+
+model Role {
+  id           String             @id @default(uuid()) @db.Uuid
+  code         String             @unique
+  name         String
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users        UserRole[]
+  permissions  RolePermission[]
+  templeAccess UserTempleAccess[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// Append-only: a database trigger rejects UPDATE, DELETE and TRUNCATE.
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  templeId  String?  @map("temple_id") @db.Uuid
+  entity    String?
+  recordId  String?  @map("record_id") @db.Uuid
+  before    Json?
+  after     Json?
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([actorId, createdAt])
+  @@index([templeId, createdAt])
+  @@map("audit_logs")
+}
+
+model Permission {
+  id        String           @id @default(uuid()) @db.Uuid
+  code      String           @unique
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles     RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Temple {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @map("organisation_id") @db.Uuid
+  code           String       @unique
+  name           String
+  nameTa         String?      @map("name_ta")
+  address        String?
+  city           String?
+  district       String?
+  state          String?
+  pincode        String?
+  phone          String?
+  email          String?
+  fyStartMonth   Int          @default(4) @map("fy_start_month")
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+
+  access            UserTempleAccess[]
+  bankAccounts      TempleBankAccount[]
+  members           Member[]
+  families          Family[]
+  committees        Committee[]
+  counters          TempleCounter[]
+  hundiMinWitnesses Int                 @default(2) @map("hundi_min_witnesses")
+  denominations     Json?
+  logoFile          String?             @map("logo_file")
+  financialYears    FinancialYear[]
+  accounts          Account[]
+  receipts          Receipt[]
+  subscriptions     Subscription[]
+  funds             DonationFund[]
+  hundiBoxes        HundiBox[]
+  vendors           Vendor[]
+  expenseCategories ExpenseCategory[]
+  expenses          Expense[]
+  budgets           Budget[]
+
+  @@index([organisationId])
+  @@map("temples")
+}
+
+model UserTempleAccess {
+  userId    String   @map("user_id") @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  temple    Temple   @relation(fields: [templeId], references: [id])
+  role      Role     @relation(fields: [roleId], references: [id])
+
+  @@id([userId, templeId, roleId])
+  @@index([templeId])
+  @@map("user_temple_access")
+}
+
+model TempleBankAccount {
+  id            String   @id @default(uuid()) @db.Uuid
+  templeId      String   @map("temple_id") @db.Uuid
+  bankName      String   @map("bank_name")
+  branch        String?
+  accountName   String   @map("account_name")
+  accountNumber String   @map("account_number")
+  ifsc          String
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple        Temple   @relation(fields: [templeId], references: [id])
+
+  @@unique([templeId, accountNumber])
+  @@map("temple_bank_accounts")
+}
+
+// Gap-free number series per temple (member and family IDs).
+model TempleCounter {
+  templeId  String   @map("temple_id") @db.Uuid
+  series    String
+  lastValue Int      @map("last_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple    Temple   @relation(fields: [templeId], references: [id])
+
+  @@id([templeId, series])
+  @@map("temple_counters")
+}
+
+model Member {
+  id          String    @id @default(uuid()) @db.Uuid
+  templeId    String    @map("temple_id") @db.Uuid
+  memberCode  String    @unique @map("member_code")
+  name        String
+  nameTa      String?   @map("name_ta")
+  gender      String?
+  dateOfBirth DateTime? @map("date_of_birth") @db.Date
+  phone       String?
+  email       String?
+  address     String?
+  city        String?
+  district    String?
+  state       String?
+  pincode     String?
+  status      String    @default("ACTIVE")
+  joinedOn    DateTime? @map("joined_on") @db.Date
+  notes       String?
+  photoFile   String?   @map("photo_file")
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple      Temple    @relation(fields: [templeId], references: [id])
+
+  familyLink FamilyMember?
+  committees CommitteeMember[]
+
+  @@unique([id, templeId])
+  @@index([templeId, status])
+  @@index([templeId, name])
+  @@map("members")
+}
+
+model Family {
+  id           String         @id @default(uuid()) @db.Uuid
+  templeId     String         @map("temple_id") @db.Uuid
+  familyCode   String         @unique @map("family_code")
+  name         String
+  address      String?
+  headMemberId String?        @map("head_member_id") @db.Uuid
+  createdBy    String         @map("created_by") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple       Temple         @relation(fields: [templeId], references: [id])
+  members      FamilyMember[]
+
+  @@unique([id, templeId])
+  @@index([templeId])
+  @@map("families")
+}
+
+// Composite keys make the database refuse a link between two temples.
+model FamilyMember {
+  memberId     String   @id @map("member_id") @db.Uuid
+  familyId     String   @map("family_id") @db.Uuid
+  templeId     String   @map("temple_id") @db.Uuid
+  relationship String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  family       Family   @relation(fields: [familyId, templeId], references: [id, templeId], onDelete: Cascade)
+  member       Member   @relation(fields: [memberId, templeId], references: [id, templeId])
+
+  @@unique([memberId, templeId])
+  @@index([familyId])
+  @@map("family_members")
+}
+
+model Committee {
+  id          String            @id @default(uuid()) @db.Uuid
+  templeId    String            @map("temple_id") @db.Uuid
+  name        String
+  kind        String            @default("COMMITTEE")
+  description String?
+  isActive    Boolean           @default(true) @map("is_active")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple      Temple            @relation(fields: [templeId], references: [id])
+  members     CommitteeMember[]
+
+  @@unique([templeId, name])
+  @@unique([id, templeId])
+  @@map("committees")
+}
+
+model CommitteeMember {
+  id               String    @id @default(uuid()) @db.Uuid
+  committeeId      String    @map("committee_id") @db.Uuid
+  templeId         String    @map("temple_id") @db.Uuid
+  memberId         String    @map("member_id") @db.Uuid
+  position         String
+  responsibilities String?
+  startDate        DateTime? @map("start_date") @db.Date
+  endDate          DateTime? @map("end_date") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  committee        Committee @relation(fields: [committeeId, templeId], references: [id, templeId])
+  member           Member    @relation(fields: [memberId, templeId], references: [id, templeId])
+
+  @@index([committeeId])
+  @@index([memberId])
+  @@map("committee_members")
+}
+
+model FinancialYear {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  label     String
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple    Temple   @relation(fields: [templeId], references: [id])
+  budget    Budget?
+
+  @@unique([templeId, label])
+  @@map("financial_years")
+}
+
+model Account {
+  id        String             @id @default(uuid()) @db.Uuid
+  templeId  String             @map("temple_id") @db.Uuid
+  code      String
+  name      String
+  nameTa    String?            @map("name_ta")
+  type      String
+  systemKey String             @map("system_key")
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple    Temple             @relation(fields: [templeId], references: [id])
+  lines     JournalEntryLine[]
+
+  @@unique([templeId, systemKey])
+  @@unique([templeId, code])
+  @@unique([id, templeId])
+  @@map("accounts")
+}
+
+model JournalEntry {
+  id              String             @id @default(uuid()) @db.Uuid
+  templeId        String             @map("temple_id") @db.Uuid
+  financialYearId String             @map("financial_year_id") @db.Uuid
+  entryNo         Int                @map("entry_no")
+  date            DateTime           @db.Date
+  type            String
+  narration       String
+  sourceType      String             @map("source_type")
+  sourceId        String             @map("source_id") @db.Uuid
+  reversalOfId    String?            @unique @map("reversal_of_id") @db.Uuid
+  createdBy       String             @map("created_by") @db.Uuid
+  approvedBy      String?            @map("approved_by") @db.Uuid
+  postedBy        String             @map("posted_by") @db.Uuid
+  postedAt        DateTime           @default(now()) @map("posted_at") @db.Timestamptz(3)
+  // Transaction that wrote the entry. A trigger refuses lines added by any other one.
+  postedTx        BigInt             @default(dbgenerated("txid_current()")) @map("posted_tx")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lines           JournalEntryLine[]
+
+  @@unique([templeId, financialYearId, entryNo])
+  @@unique([id, templeId])
+  @@index([templeId, date])
+  @@index([sourceType, sourceId])
+  @@map("journal_entries")
+}
+
+model JournalEntryLine {
+  id        String       @id @default(uuid()) @db.Uuid
+  templeId  String       @map("temple_id") @db.Uuid
+  entryId   String       @map("entry_id") @db.Uuid
+  accountId String       @map("account_id") @db.Uuid
+  fundId    String?      @map("fund_id") @db.Uuid
+  debit     Decimal      @default(0) @db.Decimal(18, 2)
+  credit    Decimal      @default(0) @db.Decimal(18, 2)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  entry     JournalEntry @relation(fields: [entryId, templeId], references: [id, templeId])
+  account   Account      @relation(fields: [accountId, templeId], references: [id, templeId])
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("journal_entry_lines")
+}
+
+model Receipt {
+  id              String            @id @default(uuid()) @db.Uuid
+  templeId        String            @map("temple_id") @db.Uuid
+  financialYearId String            @map("financial_year_id") @db.Uuid
+  series          String
+  number          Int
+  receiptNo       String            @unique @map("receipt_no")
+  date            DateTime          @db.Date
+  memberId        String?           @map("member_id") @db.Uuid
+  payerName       String            @map("payer_name")
+  category        String
+  amount          Decimal           @db.Decimal(18, 2)
+  method          String
+  reference       String?
+  bankAccountId   String?           @map("bank_account_id") @db.Uuid
+  collectedBy     String            @map("collected_by") @db.Uuid
+  journalEntryId  String            @unique @map("journal_entry_id") @db.Uuid
+  status          String            @default("ISSUED")
+  cancelReason    String?           @map("cancel_reason")
+  cancelledBy     String?           @map("cancelled_by") @db.Uuid
+  cancelledAt     DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  idempotencyKey  String            @map("idempotency_key") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple          Temple            @relation(fields: [templeId], references: [id])
+  sandha          SandhaCollection?
+  donation        Donation?
+
+  @@unique([templeId, financialYearId, series, number])
+  @@unique([templeId, idempotencyKey])
+  @@index([templeId, date])
+  @@index([memberId])
+  @@map("receipts")
+}
+
+model Subscription {
+  id          String             @id @default(uuid()) @db.Uuid
+  templeId    String             @map("temple_id") @db.Uuid
+  memberId    String?            @map("member_id") @db.Uuid
+  familyId    String?            @map("family_id") @db.Uuid
+  kind        String
+  name        String
+  amount      Decimal            @db.Decimal(18, 2)
+  startDate   DateTime           @map("start_date") @db.Date
+  endDate     DateTime?          @map("end_date") @db.Date
+  isActive    Boolean            @default(true) @map("is_active")
+  createdBy   String             @map("created_by") @db.Uuid
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple      Temple             @relation(fields: [templeId], references: [id])
+  collections SandhaCollection[]
+
+  @@index([templeId])
+  @@map("subscriptions")
+}
+
+model SandhaCollection {
+  id             String        @id @default(uuid()) @db.Uuid
+  templeId       String        @map("temple_id") @db.Uuid
+  receiptId      String        @unique @map("receipt_id") @db.Uuid
+  subscriptionId String?       @map("subscription_id") @db.Uuid
+  memberId       String?       @map("member_id") @db.Uuid
+  familyId       String?       @map("family_id") @db.Uuid
+  kind           String
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  receipt        Receipt       @relation(fields: [receiptId], references: [id])
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([templeId])
+  @@index([subscriptionId])
+  @@map("sandha_collections")
+}
+
+model DonationFund {
+  id           String     @id @default(uuid()) @db.Uuid
+  templeId     String     @map("temple_id") @db.Uuid
+  name         String
+  nameTa       String?    @map("name_ta")
+  kind         String
+  isRestricted Boolean    @default(false) @map("is_restricted")
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple       Temple     @relation(fields: [templeId], references: [id])
+  donations    Donation[]
+
+  @@unique([templeId, name])
+  @@map("donation_funds")
+}
+
+model Donation {
+  id           String       @id @default(uuid()) @db.Uuid
+  templeId     String       @map("temple_id") @db.Uuid
+  receiptId    String       @unique @map("receipt_id") @db.Uuid
+  fundId       String       @map("fund_id") @db.Uuid
+  anonymous    Boolean      @default(false)
+  donorPhone   String?      @map("donor_phone")
+  donorAddress String?      @map("donor_address")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  receipt      Receipt      @relation(fields: [receiptId], references: [id])
+  fund         DonationFund @relation(fields: [fundId], references: [id])
+
+  @@index([templeId])
+  @@map("donations")
+}
+
+model HundiBox {
+  id          String            @id @default(uuid()) @db.Uuid
+  templeId    String            @map("temple_id") @db.Uuid
+  code        String
+  location    String
+  sealNumber  String            @map("seal_number")
+  isActive    Boolean           @default(true) @map("is_active")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  temple      Temple            @relation(fields: [templeId], references: [id])
+  collections HundiCollection[]
+
+  @@unique([templeId, code])
+  @@map("hundi_boxes")
+}
+
+// Every seal ever applied. The key stops a seal number being used twice.
+model HundiSeal {
+  templeId   String   @map("temple_id") @db.Uuid
+  sealNumber String   @map("seal_number")
+  boxId      String   @map("box_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([templeId, sealNumber])
+  @@map("hundi_seals")
+}
+
+model HundiCollection {
+  id                 String           @id @default(uuid()) @db.Uuid
+  templeId           String           @map("temple_id") @db.Uuid
+  boxId              String           @map("box_id") @db.Uuid
+  refNo              String           @unique @map("ref_no")
+  openedAt           DateTime         @map("opened_at") @db.Timestamptz(3)
+  businessDate       DateTime         @map("business_date") @db.Date
+  sealFound          String           @map("seal_found")
+  sealMismatch       Boolean          @map("seal_mismatch")
+  mismatchNote       String?          @map("mismatch_note")
+  newSealNumber      String           @map("new_seal_number")
+  keyHolders         String           @map("key_holders")
+  status             String           @default("DRAFT")
+  attempt            Int              @default(1)
+  cashTotal          Decimal          @default(0) @map("cash_total") @db.Decimal(18, 2)
+  createdBy          String           @map("created_by") @db.Uuid
+  countedBy          String?          @map("counted_by") @db.Uuid
+  verifiedBy         String?          @map("verified_by") @db.Uuid
+  verifiedAt         DateTime?        @map("verified_at") @db.Timestamptz(3)
+  postedBy           String?          @map("posted_by") @db.Uuid
+  journalEntryId     String?          @map("journal_entry_id") @db.Uuid
+  bankAccountId      String?          @map("bank_account_id") @db.Uuid
+  depositedAmount    Decimal?         @map("deposited_amount") @db.Decimal(18, 2)
+  depositDate        DateTime?        @map("deposit_date") @db.Date
+  slipNumber         String?          @map("slip_number")
+  differenceReason   String?          @map("difference_reason")
+  depositedBy        String?          @map("deposited_by") @db.Uuid
+  differenceApproved String?          @map("difference_approved_by") @db.Uuid
+  depositEntryId     String?          @map("deposit_entry_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  box                HundiBox         @relation(fields: [boxId], references: [id])
+  witnesses          HundiWitness[]
+  lines              HundiCountLine[]
+  attempts           HundiAttempt[]
+  exceptions         HundiException[]
+  valuables          HundiValuable[]
+
+  @@index([templeId, businessDate])
+  @@index([boxId])
+  @@map("hundi_collections")
+}
+
+model HundiWitness {
+  id           String          @id @default(uuid()) @db.Uuid
+  templeId     String          @map("temple_id") @db.Uuid
+  collectionId String          @map("collection_id") @db.Uuid
+  name         String
+  phone        String?
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  collection   HundiCollection @relation(fields: [collectionId], references: [id])
+
+  @@index([collectionId])
+  @@map("hundi_witnesses")
+}
+
+model HundiCountLine {
+  id           String          @id @default(uuid()) @db.Uuid
+  templeId     String          @map("temple_id") @db.Uuid
+  collectionId String          @map("collection_id") @db.Uuid
+  attempt      Int
+  kind         String
+  denomination Int
+  quantity     Int
+  amount       Decimal         @db.Decimal(18, 2)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  collection   HundiCollection @relation(fields: [collectionId], references: [id])
+
+  @@unique([collectionId, attempt, kind, denomination])
+  @@map("hundi_count_lines")
+}
+
+// A count that was rejected or reversed. Its lines stay under the same attempt number.
+model HundiAttempt {
+  id           String          @id @default(uuid()) @db.Uuid
+  templeId     String          @map("temple_id") @db.Uuid
+  collectionId String          @map("collection_id") @db.Uuid
+  attempt      Int
+  total        Decimal         @db.Decimal(18, 2)
+  countedBy    String          @map("counted_by") @db.Uuid
+  rejectedBy   String          @map("rejected_by") @db.Uuid
+  reason       String
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  collection   HundiCollection @relation(fields: [collectionId], references: [id])
+
+  @@unique([collectionId, attempt])
+  @@map("hundi_attempts")
+}
+
+model HundiException {
+  id           String          @id @default(uuid()) @db.Uuid
+  templeId     String          @map("temple_id") @db.Uuid
+  collectionId String          @map("collection_id") @db.Uuid
+  kind         String
+  description  String
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  collection   HundiCollection @relation(fields: [collectionId], references: [id])
+
+  @@index([collectionId])
+  @@map("hundi_exceptions")
+}
+
+model HundiValuable {
+  id           String          @id @default(uuid()) @db.Uuid
+  templeId     String          @map("temple_id") @db.Uuid
+  collectionId String          @map("collection_id") @db.Uuid
+  kind         String
+  description  String
+  weightGrams  Decimal?        @map("weight_grams") @db.Decimal(12, 3)
+  custody      String
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  collection   HundiCollection @relation(fields: [collectionId], references: [id])
+
+  @@index([templeId])
+  @@map("hundi_valuables")
+}
+
+model HundiDigital {
+  id             String   @id @default(uuid()) @db.Uuid
+  templeId       String   @map("temple_id") @db.Uuid
+  date           DateTime @db.Date
+  amount         Decimal  @db.Decimal(18, 2)
+  bankAccountId  String   @map("bank_account_id") @db.Uuid
+  reference      String
+  journalEntryId String   @unique @map("journal_entry_id") @db.Uuid
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([templeId, reference])
+  @@map("hundi_digital")
+}
+
+model Attachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  templeId     String   @map("temple_id") @db.Uuid
+  entity       String
+  recordId     String   @map("record_id") @db.Uuid
+  fileName     String   @map("file_name")
+  originalName String   @map("original_name")
+  createdBy    String   @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([templeId, entity, recordId])
+  @@map("attachments")
+}
+
+model Vendor {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name     String
+  phone    String?
+  address  String?
+  gstin    String?
+  isActive Boolean   @default(true) @map("is_active")
+  temple   Temple    @relation(fields: [templeId], references: [id])
+  expenses Expense[]
+
+  @@unique([templeId, name])
+  @@unique([id, templeId])
+  @@map("vendors")
+}
+
+model ExpenseCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name        String
+  nameTa      String?      @map("name_ta")
+  isActive    Boolean      @default(true) @map("is_active")
+  temple      Temple       @relation(fields: [templeId], references: [id])
+  expenses    Expense[]
+  budgetLines BudgetLine[]
+
+  @@unique([templeId, name])
+  @@unique([id, templeId])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refNo          String            @map("ref_no")
+  date           DateTime          @db.Date
+  categoryId     String            @map("category_id") @db.Uuid
+  vendorId       String?           @map("vendor_id") @db.Uuid
+  payeeName      String            @map("payee_name")
+  description    String
+  billNumber     String?           @map("bill_number")
+  amount         Decimal           @db.Decimal(18, 2)
+  paidAmount     Decimal           @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  status         String            @default("DRAFT")
+  createdBy      String            @map("created_by") @db.Uuid
+  editedBy       String?           @map("edited_by") @db.Uuid
+  submittedBy    String?           @map("submitted_by") @db.Uuid
+  approvedBy     String?           @map("approved_by") @db.Uuid
+  approvedAt     DateTime?         @map("approved_at") @db.Timestamptz(3)
+  journalEntryId String?           @unique @map("journal_entry_id") @db.Uuid
+  temple         Temple            @relation(fields: [templeId], references: [id])
+  category       ExpenseCategory   @relation(fields: [categoryId, templeId], references: [id, templeId])
+  vendor         Vendor?           @relation(fields: [vendorId, templeId], references: [id, templeId])
+  approvals      ExpenseApproval[]
+  payments       Payment[]
+
+  @@unique([templeId, refNo])
+  @@unique([id, templeId])
+  @@index([templeId, status, date])
+  @@map("expenses")
+}
+
+/// Every decision on an expense, kept as its history.
+model ExpenseApproval {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expenseId String  @map("expense_id") @db.Uuid
+  action    String
+  comment   String?
+  userId    String  @map("user_id") @db.Uuid
+  expense   Expense @relation(fields: [expenseId, templeId], references: [id, templeId])
+
+  @@index([expenseId])
+  @@map("expense_approvals")
+}
+
+model Payment {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expenseId      String   @map("expense_id") @db.Uuid
+  voucherNo      String   @map("voucher_no")
+  date           DateTime @db.Date
+  amount         Decimal  @db.Decimal(18, 2)
+  method         String
+  reference      String?
+  bankAccountId  String?  @map("bank_account_id") @db.Uuid
+  status         String   @default("PAID")
+  reverseReason  String?  @map("reverse_reason")
+  paidBy         String   @map("paid_by") @db.Uuid
+  reversedBy     String?  @map("reversed_by") @db.Uuid
+  journalEntryId String   @unique @map("journal_entry_id") @db.Uuid
+  idempotencyKey String   @map("idempotency_key") @db.Uuid
+  expense        Expense  @relation(fields: [expenseId, templeId], references: [id, templeId])
+
+  @@unique([templeId, voucherNo])
+  @@unique([templeId, idempotencyKey])
+  @@index([expenseId])
+  @@map("payments")
+}
+
+model Budget {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  financialYearId String        @unique @map("financial_year_id") @db.Uuid
+  status          String        @default("DRAFT")
+  updatedBy       String        @map("updated_by") @db.Uuid
+  approvedBy      String?       @map("approved_by") @db.Uuid
+  approvedAt      DateTime?     @map("approved_at") @db.Timestamptz(3)
+  temple          Temple        @relation(fields: [templeId], references: [id])
+  financialYear   FinancialYear @relation(fields: [financialYearId], references: [id])
+  lines           BudgetLine[]
+
+  @@unique([id, templeId])
+  @@map("budgets")
+}
+
+model BudgetLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  templeId  String   @map("temple_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  budgetId   String          @map("budget_id") @db.Uuid
+  categoryId String          @map("category_id") @db.Uuid
+  amount     Decimal         @db.Decimal(18, 2)
+  budget     Budget          @relation(fields: [budgetId, templeId], references: [id, templeId])
+  category   ExpenseCategory @relation(fields: [categoryId, templeId], references: [id, templeId])
+
+  @@unique([budgetId, categoryId])
+  @@map("budget_lines")
+}

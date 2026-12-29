@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import MemberPicker from '@/components/MemberPicker';
+import RecordForm from '@/components/RecordForm';
+import { Alert, Button } from '@/components/ui';
+import { Modal } from '@/components/ui/dialog';
+import { usePreferences } from '@/context/PreferencesContext';
+import { useFetch } from '@/hooks/useFetch';
+import { api, download, printPdf } from '@/services/api';
+import { donationSchema, sandhaSchema } from '@/validations/collections';
+import { formatINR } from '@/utils/format';
+import { todayIST } from '@/utils/date';
+
+export function ReceiptButtons({ templeId, receipt }) {
+  const { t } = usePreferences();
+  const url = `/temples/${templeId}/receipts/${receipt.id}/pdf`;
+  const [failed, setFailed] = useState(false);
+  const run = (work) => { setFailed(false); work().catch(() => setFailed(true)); };
+  return (
+    <>
+      <Button variant="outline" onClick={() => run(() => download(url, `${receipt.receiptNo.replaceAll('/', '-')}.pdf`))}>{t('col.download')}</Button>
+      <Button variant="outline" onClick={() => run(() => printPdf(url))}>{t('col.print')}</Button>
+      {failed && <Alert>{t('error.generic')}</Alert>}
+    </>
+  );
+}
+
+/** `kind` is "sandha" or "donation"; `plan` preselects a Sandha plan from the dues list. */
+export default function PaymentDialog({ templeId, kind, plan, onClose, onIssued }) {
+  const { t, lang } = usePreferences();
+  const base = `/temples/${templeId}`;
+  const options = useFetch(`${base}/collection-options`);
+  const [member, setMember] = useState(null);
+  const [issued, setIssued] = useState(null);
+  // One key per form, so a retry after a lost reply cannot charge twice.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const sandha = kind === 'sandha';
+  const title = t(sandha ? 'pay.sandha' : 'pay.donation');
+
+  if (issued) {
+    return (
+      <Modal title={title} onClose={onClose}>
+        <Alert tone="success">{t('pay.done')} <strong>{issued.receiptNo}</strong> · {formatINR(issued.amount)}</Alert>
+        <div className="flex flex-wrap justify-end gap-2">
+          <ReceiptButtons templeId={templeId} receipt={issued} />
+          <Button onClick={onClose}>{t('common.close')}</Button>
+        </div>
+      </Modal>
+    );
+  }
+  if (!options.data) return <Modal title={title} onClose={onClose}><p role="status">{t(options.error ?? 'common.loading')}</p></Modal>;
+
+  const { banks, funds } = options.data;
+  const paidByBank = (v) => v.method !== 'CASH';
+  const fields = [
+    ...(sandha
+      ? plan
+        ? []
+        : [
+            { name: 'kind', label: 'pay.kind', options: ['VOLUNTARY', 'FESTIVAL', 'MONTHLY', 'YEARLY'].map((k) => [k, t(`kind.${k}`)]) },
+            ...(member ? [] : [{ name: 'payerName', label: 'pay.payer' }]),
+          ]
+      : [
+          { name: 'fundId', label: 'pay.fund', options: funds.map((f) => [f.id, lang === 'ta' && f.nameTa ? f.nameTa : f.name]) },
+          { name: 'anonymous', label: 'pay.anonymous', type: 'checkbox' },
+          ...(member ? [] : [{ name: 'donorName', label: 'pay.donor', showIf: (v) => !v.anonymous }]),
+          { name: 'donorPhone', label: 'field.phone', showIf: (v) => !v.anonymous },
+          { name: 'donorAddress', label: 'field.address', showIf: (v) => !v.anonymous },
+        ]),
+    { name: 'amount', label: 'pay.amount', type: 'text' },
+    { name: 'date', label: 'pay.date', type: 'date' },
+    { name: 'method', label: 'pay.method', options: ['CASH', 'UPI', 'BANK_TRANSFER', 'ONLINE'].map((m) => [m, t(`method.${m}`)]) },
+    { name: 'bankAccountId', label: 'pay.bank', options: [['', t('common.none')], ...banks.map((b) => [b.id, b.label])], showIf: paidByBank },
+    { name: 'reference', label: 'pay.reference', showIf: paidByBank },
+  ];
+
+  const submit = async (values) => {
+    const body = { ...values, idempotencyKey, memberId: member?.id ?? '' };
+    if (sandha && plan) Object.assign(body, { subscriptionId: plan.id, memberId: '' });
+    if (values.anonymous) Object.assign(body, { memberId: '', donorName: '', donorPhone: '', donorAddress: '' });
+    const { data } = await api.post(`${base}/${sandha ? 'sandha' : 'donations'}`, body);
+    setIssued(data.data);
+    onIssued();
+  };
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      {plan ? (
+        <p className="text-sm">{plan.payerName} · {plan.name}</p>
+      ) : member ? (
+        <p className="flex items-center gap-2 text-sm">
+          {member.name} ({member.memberCode})
+          <Button variant="ghost" onClick={() => setMember(null)}>{t('common.remove')}</Button>
+        </p>
+      ) : (
+        <MemberPicker templeId={templeId} label="pay.member" onPick={setMember} />
+      )}
+      <RecordForm
+        // Remounting would lose typed values, so only the field list changes with the member.
+        fields={fields}
+        schema={sandha ? sandhaSchema : donationSchema}
+        values={{ date: todayIST(), method: 'CASH', amount: plan && plan.due !== '0' ? plan.due : '', kind: 'VOLUNTARY' }}
+        onSubmit={submit}
+        onCancel={onClose}
+      />
+    </Modal>
+  );
+}
