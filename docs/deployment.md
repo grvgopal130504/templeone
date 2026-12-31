@@ -57,3 +57,24 @@ entries, database triggers restored. Practise it again on the production server.
 No email provider is configured, so "Forgot password" sends nothing in production. An
 administrator sets a temporary password under **Users**; the person must change it at sign-in.
 Keep a second Super Admin account for recovering the first.
+
+## Render with Neon (hosted)
+
+One Render web service serves both the API and the frontend (`render.yaml`, `deploy/render.Dockerfile`).
+
+1. **Neon** (neon.tech): create a project in the Singapore region. Under "Connect", copy two connection strings:
+   one with "Connection pooling" on (`DATABASE_URL`) and one with it off (`DIRECT_URL`).
+2. **GitHub**: push `main`.
+3. **Render**: New > Blueprint > choose the repository. Enter `DATABASE_URL`, `DIRECT_URL`, `SEED_ADMIN_EMAIL`
+   and a strong `SEED_ADMIN_PASSWORD`. Do not create a separate Static Site.
+4. Open `https://<name>.onrender.com` and sign in with that email and password.
+   `/api/v1/health` answers ok when the database is connected.
+
+Limits to know:
+
+- The free plan sleeps when idle; the first request afterwards is slow.
+- The free plan has no permanent disk: **uploaded photos and bill attachments are lost on every restart or deploy**.
+  Before storing real ones, use a paid plan with a disk mounted at `/data/uploads`, or move uploads to object storage.
+- PDFs use Chromium, which may run out of memory on the free 512 MB instance.
+- No email provider is configured, so "forgot password" sends nothing; an administrator resets passwords.
+- After the first deploy, check that the audit trail shows your own IP address. If it shows Render's, raise `TRUST_PROXY`.

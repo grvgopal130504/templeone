@@ -24,7 +24,7 @@ let browser;
 async function getBrowser() {
   const executablePath = env.CHROME_PATH || CANDIDATES.find((p) => existsSync(p));
   if (!executablePath) throw new AppError(503, 'PDF_UNAVAILABLE', 'PDF needs Chrome or Edge. Set CHROME_PATH');
-  browser ??= puppeteer.launch({ executablePath, headless: true }).then((b) => {
+  browser ??= puppeteer.launch({ executablePath, headless: true, args: env.CHROME_NO_SANDBOX ? ['--no-sandbox', '--disable-dev-shm-usage'] : [] }).then((b) => {
     b.on('disconnected', () => { browser = undefined; });
     return b;
   });

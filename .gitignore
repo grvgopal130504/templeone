@@ -1,11 +1,11 @@
 node_modules/
 dist/
-# .env
+.env
+deploy/prod.env
 *.log
 backend/src/uploads/*
 !backend/src/uploads/.gitkeep
 test-results/
 playwright-report/
-# deploy/prod.env
 backups/
 ~$*

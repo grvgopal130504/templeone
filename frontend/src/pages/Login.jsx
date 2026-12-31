@@ -10,13 +10,16 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { errorKey } from '@/services/api';
 import { loginSchema } from '@/validations/auth';
 
+// The sample sign-in is filled in for development only: a public site must not hand out a password.
+const PREFILL = import.meta.env.DEV || import.meta.env.VITE_PREFILL_LOGIN === 'true';
+
 export default function Login() {
   const { login } = useAuth();
   const { t } = usePreferences();
   const [failure, setFailure] = useState(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'admin@nexora.com', password: 'Admin@123' },
+    defaultValues: PREFILL ? { email: 'admin@nexora.com', password: 'Admin@123' } : { email: '', password: '' },
   });
 
   const submit = async (values) => {
