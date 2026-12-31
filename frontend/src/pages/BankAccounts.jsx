@@ -1,3 +1,5 @@
+import { Pencil, Power, PowerOff } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
@@ -49,11 +51,9 @@ function Accounts({ temple, manage }) {
             ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
             ...(manage
               ? [['common.actions', (r) => (
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
-                    <Button variant="ghost" onClick={() => api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload)}>
-                      {t(r.isActive ? 'common.deactivate' : 'common.activate')}
-                    </Button>
+                  <div className="flex gap-1">
+                    <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />
+                    <RowAction icon={r.isActive ? PowerOff : Power} label={t(r.isActive ? 'common.deactivate' : 'common.activate')} onClick={() => api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload)} />
                   </div>
                 )]]
               : []),

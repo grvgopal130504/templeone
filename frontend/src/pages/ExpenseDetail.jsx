@@ -1,3 +1,5 @@
+import { Download, Printer, Undo2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DataTable from '@/components/DataTable';
@@ -102,10 +104,10 @@ function Detail({ temple, can }) {
                   ['common.actions', (p) => {
                     const voucher = `${base}/payments/${p.id}/voucher`;
                     return (
-                      <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" onClick={() => run(() => download(voucher, `${p.voucherNo.replaceAll('/', '-')}.pdf`))}>{t('col.download')}</Button>
-                        <Button variant="outline" onClick={() => run(() => printPdf(voucher))}>{t('col.print')}</Button>
-                        {p.status === 'PAID' && can('expense:approve') && <Button variant="ghost" onClick={() => setDialog({ reverse: p })}>{t('hundi.reverseEntry')}</Button>}
+                      <div className="flex gap-1">
+                        <RowAction icon={Download} label={t('col.download')} onClick={() => run(() => download(voucher, `${p.voucherNo.replaceAll('/', '-')}.pdf`))} />
+                        <RowAction icon={Printer} label={t('col.print')} onClick={() => run(() => printPdf(voucher))} />
+                        {p.status === 'PAID' && can('expense:approve') && <RowAction icon={Undo2} label={t('hundi.reverseEntry')} onClick={() => setDialog({ reverse: p })} />}
                       </div>
                     );
                   }],

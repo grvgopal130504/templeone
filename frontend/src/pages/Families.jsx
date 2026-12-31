@@ -1,3 +1,5 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import MemberPicker from '@/components/MemberPicker';
@@ -110,9 +112,9 @@ function List({ temple, manage }) {
             ))],
             ...(manage
               ? [['common.actions', (r) => (
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
-                    <Button variant="ghost" onClick={() => setRemoving(r)}>{t('common.remove')}</Button>
+                  <div className="flex gap-1">
+                    <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />
+                    <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => setRemoving(r)} />
                   </div>
                 )]]
               : []),

@@ -1,3 +1,5 @@
+import { Pencil, Power, PowerOff, Trash2, UserPlus } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Loaded, PageHeader } from '@/components/Page';
 import MemberPicker from '@/components/MemberPicker';
@@ -90,12 +92,10 @@ function List({ temple, manage }) {
                 </p>
               </div>
               {manage && (
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={() => setSeat({ committeeId: c.id, seat: {} })}>{t('committee.addMember')}</Button>
-                  <Button variant="outline" onClick={() => setCommittee(c)}>{t('common.edit')}</Button>
-                  <Button variant="ghost" onClick={() => api.patch(`${base}/${c.id}`, { isActive: !c.isActive }).then(list.reload)}>
-                    {t(c.isActive ? 'common.deactivate' : 'common.activate')}
-                  </Button>
+                <div className="flex flex-wrap gap-1">
+                  <RowAction icon={UserPlus} label={t('committee.addMember')} onClick={() => setSeat({ committeeId: c.id, seat: {} })} />
+                  <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setCommittee(c)} />
+                  <RowAction icon={c.isActive ? PowerOff : Power} label={t(c.isActive ? 'common.deactivate' : 'common.activate')} onClick={() => api.patch(`${base}/${c.id}`, { isActive: !c.isActive }).then(list.reload)} />
                 </div>
               )}
             </div>
@@ -109,9 +109,9 @@ function List({ temple, manage }) {
                     </span>
                   </span>
                   {manage && (
-                    <span className="flex gap-2">
-                      <Button variant="outline" onClick={() => setSeat({ committeeId: c.id, seat: s })}>{t('common.edit')}</Button>
-                      <Button variant="ghost" onClick={() => setRemoving({ committeeId: c.id, id: s.id })}>{t('common.remove')}</Button>
+                    <span className="flex flex-wrap gap-1">
+                      <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setSeat({ committeeId: c.id, seat: s })} />
+                      <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => setRemoving({ committeeId: c.id, id: s.id })} />
                     </span>
                   )}
                 </li>

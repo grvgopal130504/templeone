@@ -1,3 +1,5 @@
+import { HandCoins, Pause, Pencil, Play } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import MemberPicker from '@/components/MemberPicker';
@@ -101,13 +103,11 @@ export default function Dues({ temple, can }) {
             ['plan.paid', (r) => formatINR(r.paid)],
             ['plan.due', (r) => <strong>{formatINR(r.due)}</strong>],
             ['common.actions', (r) => (
-              <div className="flex flex-wrap gap-2">
-                {can('collection:create') && <Button variant="outline" onClick={() => setCollecting(r)}>{t('plan.collect')}</Button>}
-                {can('subscription:manage') && <Button variant="ghost" onClick={() => setEditing(r)}>{t('common.edit')}</Button>}
+              <div className="flex gap-1">
+                {can('collection:create') && <RowAction icon={HandCoins} label={t('plan.collect')} onClick={() => setCollecting(r)} />}
+                {can('subscription:manage') && <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />}
                 {can('subscription:manage') && (
-                  <Button variant="ghost" onClick={() => { setFailed(null); api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload).catch((e) => setFailed(errorKey(e))); }}>
-                    {t(r.isActive ? 'plan.stop' : 'plan.resume')}
-                  </Button>
+                  <RowAction icon={r.isActive ? Pause : Play} label={t(r.isActive ? 'plan.stop' : 'plan.resume')} onClick={() => { setFailed(null); api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload).catch((e) => setFailed(errorKey(e))); }} />
                 )}
               </div>
             )],

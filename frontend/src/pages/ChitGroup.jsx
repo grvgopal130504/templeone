@@ -1,3 +1,5 @@
+import { Download, Gavel, HandCoins, Lock, Trash2, Trophy, Undo2, UserCheck } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DataTable from '@/components/DataTable';
@@ -96,17 +98,17 @@ function Detail({ temple, can }) {
                 ['plan.paid', (m) => formatINR(m.paid)],
                 ['exp.owed', (m) => formatINR(m.outstanding)],
                 ['common.actions', (m) => (
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     {can('chit:collect') && m.outstanding !== '0' && (
-                      <Button variant="outline" onClick={() => form('chit.collect', `tickets/${m.id}/payments`, collectSchema,
-                        [{ name: 'amount', label: 'pay.amount' }, ...money], { ...paying, amount: m.outstanding, key: crypto.randomUUID() }, `${m.ticketNo} - ${m.name}`)}>{t('plan.collect')}</Button>
+                      <RowAction icon={HandCoins} label={t('plan.collect')} onClick={() => form('chit.collect', `tickets/${m.id}/payments`, collectSchema,
+                        [{ name: 'amount', label: 'pay.amount' }, ...money], { ...paying, amount: m.outstanding, key: crypto.randomUUID() }, `${m.ticketNo} - ${m.name}`)} />
                     )}
                     {g.status !== 'CANCELLED' && can('chit:manage') && (
-                      <Button variant="ghost" onClick={() => form('chit.nominee', `tickets/${m.id}`, nomineeSchema,
+                      <RowAction icon={UserCheck} label={t('chit.nominee')} onClick={() => form('chit.nominee', `tickets/${m.id}`, nomineeSchema,
                         [{ name: 'nomineeName', label: 'chit.nomineeName' }, { name: 'nomineeRelation', label: 'chit.relation' }, { name: 'nomineePhone', label: 'field.phone', type: 'tel' }],
-                        { nomineeName: m.nomineeName ?? '', nomineeRelation: m.nomineeRelation ?? '', nomineePhone: m.nomineePhone ?? '' }, `${m.ticketNo} - ${m.name}`, 'patch')}>{t('chit.nominee')}</Button>
+                        { nomineeName: m.nomineeName ?? '', nomineeRelation: m.nomineeRelation ?? '', nomineePhone: m.nomineePhone ?? '' }, `${m.ticketNo} - ${m.name}`, 'patch')} />
                     )}
-                    {g.status === 'FORMING' && can('chit:manage') && <Button variant="ghost" onClick={() => run(() => api.delete(`${base}/tickets/${m.id}`))}>{t('common.remove')}</Button>}
+                    {g.status === 'FORMING' && can('chit:manage') && <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => run(() => api.delete(`${base}/tickets/${m.id}`))} />}
                   </div>
                 )],
               ]} />
@@ -122,20 +124,20 @@ function Detail({ temple, can }) {
                 ['chit.discount', (a) => a.discount && formatINR(a.discount)],
                 ['chit.prize', (a) => a.prize && <>{formatINR(a.prize)}<span className="block text-muted">{a.prizePaid ? t('estatus.PAID') : ''}</span></>],
                 ['common.actions', (a) => (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex gap-1">
                     {a.status === 'OPEN' && can('chit:auction') && (
                       <>
-                        <Button variant="outline" onClick={() => form('chit.bid', `auctions/${a.id}/bids`, bidSchema,
-                          [{ name: 'ticketId', label: 'chit.ticketNo', options: waiting.map(option) }, { name: 'discount', label: 'chit.discount' }])}>{t('chit.bid')}</Button>
-                        <Button onClick={() => form('chit.close', `auctions/${a.id}/close`, closeSchema,
-                          [{ name: 'ticketId', label: 'chit.tieWinner', options: [['', t('common.none')], ...waiting.map(option)], wide: true }])}>{t('chit.close')}</Button>
+                        <RowAction icon={Gavel} label={t('chit.bid')} onClick={() => form('chit.bid', `auctions/${a.id}/bids`, bidSchema,
+                          [{ name: 'ticketId', label: 'chit.ticketNo', options: waiting.map(option) }, { name: 'discount', label: 'chit.discount' }])} />
+                        <RowAction icon={Lock} label={t('chit.close')} onClick={() => form('chit.close', `auctions/${a.id}/close`, closeSchema,
+                          [{ name: 'ticketId', label: 'chit.tieWinner', options: [['', t('common.none')], ...waiting.map(option)], wide: true }])} />
                       </>
                     )}
                     {a.status === 'CLOSED' && !a.prizePaid && can('chit:payout') && (
-                      <Button variant="outline" onClick={() => form('chit.payPrize', `auctions/${a.id}/payout`, prizeSchema,
-                        [...money, { name: 'guarantor', label: 'chit.guarantor', wide: true }], paying, formatINR(a.prize))}>{t('chit.payPrize')}</Button>
+                      <RowAction icon={Trophy} label={t('chit.payPrize')} onClick={() => form('chit.payPrize', `auctions/${a.id}/payout`, prizeSchema,
+                        [...money, { name: 'guarantor', label: 'chit.guarantor', wide: true }], paying, formatINR(a.prize))} />
                     )}
-                    {a.status === 'CLOSED' && a.id === latest.id && can('chit:reverse') && <Button variant="ghost" onClick={() => reverse(`auctions/${a.id}/reverse`)}>{t('hundi.reverseEntry')}</Button>}
+                    {a.status === 'CLOSED' && a.id === latest.id && can('chit:reverse') && <RowAction icon={Undo2} label={t('hundi.reverseEntry')} onClick={() => reverse(`auctions/${a.id}/reverse`)} />}
                   </div>
                 )],
               ]} />
@@ -151,11 +153,11 @@ function Detail({ temple, can }) {
                   ['pay.amount', (p) => formatINR(p.amount)],
                   ['common.status', (p) => (p.status === 'PAID' ? t('estatus.PAID') : `${t('exp.reversed')}: ${p.reverseReason}`)],
                   ['common.actions', (p) => (
-                    <div className="flex gap-2">
+                    <div className="flex gap-1">
                       {kind === 'payments' && (
-                        <Button variant="outline" onClick={() => download(`${base}/payments/${p.id}/receipt`, `${p.receiptNo.replaceAll('/', '-')}.pdf`).catch((e) => setError(errorKey(e)))}>{t('col.download')}</Button>
+                        <RowAction icon={Download} label={t('col.download')} onClick={() => download(`${base}/payments/${p.id}/receipt`, `${p.receiptNo.replaceAll('/', '-')}.pdf`).catch((e) => setError(errorKey(e)))} />
                       )}
-                      {p.status === 'PAID' && can('chit:reverse') && <Button variant="ghost" onClick={() => reverse(`${kind}/${p.id}/reverse`, p.receiptNo ?? p.voucherNo)}>{t('hundi.reverseEntry')}</Button>}
+                      {p.status === 'PAID' && can('chit:reverse') && <RowAction icon={Undo2} label={t('hundi.reverseEntry')} onClick={() => reverse(`${kind}/${p.id}/reverse`, p.receiptNo ?? p.voucherNo)} />}
                     </div>
                   )],
                 ]} />

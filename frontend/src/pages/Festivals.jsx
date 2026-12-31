@@ -1,3 +1,5 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DataTable from '@/components/DataTable';
@@ -69,9 +71,9 @@ function Calendar({ temple, can }) {
               ['fest.inCharge', (e) => e.inCharge],
               ...(manage
                 ? [['common.actions', (e) => (
-                    <div className="flex gap-2">
-                      <Button variant="outline" onClick={() => setEditing(Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v ?? ''])))}>{t('common.edit')}</Button>
-                      <Button variant="ghost" onClick={() => api.delete(`${base}/events/${e.id}`).then(state.reload)}>{t('common.remove')}</Button>
+                    <div className="flex gap-1">
+                      <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v ?? ''])))} />
+                      <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => api.delete(`${base}/events/${e.id}`).then(state.reload)} />
                     </div>
                   )]]
                 : []),

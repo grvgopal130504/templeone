@@ -1,3 +1,5 @@
+import { Download, Printer } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import MemberPicker from '@/components/MemberPicker';
 import RecordForm from '@/components/RecordForm';
@@ -10,15 +12,16 @@ import { donationSchema, sandhaSchema } from '@/validations/collections';
 import { formatINR } from '@/utils/format';
 import { todayIST } from '@/utils/date';
 
-export function ReceiptButtons({ templeId, receipt }) {
+export function ReceiptButtons({ templeId, receipt, icons }) {
   const { t } = usePreferences();
   const url = `/temples/${templeId}/receipts/${receipt.id}/pdf`;
   const [failed, setFailed] = useState(false);
   const run = (work) => { setFailed(false); work().catch(() => setFailed(true)); };
   return (
     <>
-      <Button variant="outline" onClick={() => run(() => download(url, `${receipt.receiptNo.replaceAll('/', '-')}.pdf`))}>{t('col.download')}</Button>
-      <Button variant="outline" onClick={() => run(() => printPdf(url))}>{t('col.print')}</Button>
+      {[['col.download', Download, () => download(url, `${receipt.receiptNo.replaceAll('/', '-')}.pdf`)], ['col.print', Printer, () => printPdf(url)]].map(([key, icon, work]) => (icons
+        ? <RowAction key={key} icon={icon} label={t(key)} onClick={() => run(work)} />
+        : <Button key={key} variant="outline" onClick={() => run(work)}>{t(key)}</Button>))}
       {failed && <Alert>{t('error.generic')}</Alert>}
     </>
   );

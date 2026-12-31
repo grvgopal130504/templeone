@@ -1,3 +1,5 @@
+import { Trash2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
@@ -52,7 +54,7 @@ function Access({ temple, manage }) {
             ['access.validUntil', (r) => (r.validUntil ? formatDate(r.validUntil) : t('access.noEnd'))],
             ['access.lastSignIn', (r) => (r.lastLoginAt ? formatDate(r.lastLoginAt.slice(0, 10)) : t('access.never'))],
             ['common.status', (r) => t(!r.isActive ? 'common.inactive' : r.expired ? 'access.expired' : 'common.active')],
-            ['common.actions', (r) => mayRemove(r) && <Button variant="ghost" onClick={() => setRemoving(r)}>{t('common.remove')}</Button>],
+            ['common.actions', (r) => mayRemove(r) && <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => setRemoving(r)} />],
           ]} />
         )}
       </Loaded>

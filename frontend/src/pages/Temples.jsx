@@ -1,3 +1,5 @@
+import { Eye, Pencil, Power, PowerOff, Settings } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import Loader from '@/components/Loader';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -87,15 +89,13 @@ export default function Temples() {
           ['org.contact', (r) => (r.contactPerson ? <>{r.contactPerson}<span className="block text-muted">{r.phone}</span></> : '—')],
           ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
           ['common.actions', (r) => (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" aria-pressed={current?.id === r.id} onClick={() => select(r.id)}>{current?.id === r.id ? '✓ ' : ''}{t('common.view')}</Button>
+            <div className="flex gap-1">
+              <RowAction icon={Eye} label={t('common.view')} aria-pressed={current?.id === r.id} onClick={() => select(r.id)} />
               {r.permissions.includes('temple:update') && (
                 <>
-                  <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
-                  <Button variant="outline" onClick={() => setSettings(r)}>{t('temple.settings')}</Button>
-                  <Button variant="ghost" onClick={() => setChanging(r)}>
-                    {t(r.isActive ? 'common.deactivate' : 'common.activate')}
-                  </Button>
+                  <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />
+                  <RowAction icon={Settings} label={t('temple.settings')} onClick={() => setSettings(r)} />
+                  <RowAction icon={r.isActive ? PowerOff : Power} label={t(r.isActive ? 'common.deactivate' : 'common.activate')} onClick={() => setChanging(r)} />
                 </>
               )}
             </div>

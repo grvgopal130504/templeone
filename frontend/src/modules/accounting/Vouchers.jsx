@@ -1,3 +1,5 @@
+import { Ban, Check, Undo2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import FormDialog from '@/components/FormDialog';
@@ -100,10 +102,10 @@ export default function Vouchers({ temple, can }) {
               </>
             )],
             ['common.actions', (v) => (
-              <div className="flex flex-wrap gap-2">
-                {v.status === 'DRAFT' && can('voucher:approve') && <Button onClick={() => approve(v)}>{t('exp.approve')}</Button>}
-                {v.status === 'DRAFT' && can('voucher:create') && <Button variant="ghost" onClick={() => setDialog({ action: 'cancel', v })}>{t('common.cancel')}</Button>}
-                {v.status === 'POSTED' && can('voucher:approve') && <Button variant="outline" onClick={() => setDialog({ action: 'reverse', v })}>{t('vch.reverse')}</Button>}
+              <div className="flex gap-1">
+                {v.status === 'DRAFT' && can('voucher:approve') && <RowAction icon={Check} label={t('exp.approve')} onClick={() => approve(v)} />}
+                {v.status === 'DRAFT' && can('voucher:create') && <RowAction icon={Ban} label={t('common.cancel')} danger onClick={() => setDialog({ action: 'cancel', v })} />}
+                {v.status === 'POSTED' && can('voucher:approve') && <RowAction icon={Undo2} label={t('vch.reverse')} onClick={() => setDialog({ action: 'reverse', v })} />}
               </div>
             )],
           ]} />

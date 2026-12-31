@@ -1,3 +1,5 @@
+import { Pencil } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
@@ -57,7 +59,7 @@ export default function Organisations() {
             ['org.contact', (r) => (r.contactPerson ? <>{r.contactPerson}<span className="block text-muted">{r.phone}</span></> : '—')],
             ['field.city', (r) => [r.city, r.district].filter(Boolean).join(', ') || '—'],
             ['nav.temples', (r) => r.templeCount],
-            ['common.actions', (r) => <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>],
+            ['common.actions', (r) => <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />],
           ]} />
         )}
       </Loaded>

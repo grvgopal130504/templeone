@@ -1,3 +1,5 @@
+import { Pencil, Power, PowerOff } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { CashCounts, Reconciliation, Years } from '@/modules/accounting/Banking';
 import Vouchers from '@/modules/accounting/Vouchers';
@@ -34,9 +36,9 @@ function Balances({ temple, can }) {
           ['acc.credit', (r) => formatINR(r.credit)],
           ['acc.balance', (r) => <strong>{formatINR(r.balance)}</strong>],
           ...(can('account:manage') ? [['common.actions', (r) => (
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
-              {!r.isSystem && <Button variant="ghost" onClick={() => toggle(r)}>{t(r.isActive ? 'acc.deactivate' : 'acc.activate')}</Button>}
+            <div className="flex gap-1">
+              <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />
+              {!r.isSystem && <RowAction icon={r.isActive ? PowerOff : Power} label={t(r.isActive ? 'acc.deactivate' : 'acc.activate')} onClick={() => toggle(r)} />}
             </div>
           )]] : []),
         ]} />

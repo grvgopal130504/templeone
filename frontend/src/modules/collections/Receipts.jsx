@@ -1,8 +1,10 @@
+import { Ban } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import FormDialog from '@/components/FormDialog';
 import { Loaded } from '@/components/Page';
-import { Button, Field } from '@/components/ui';
+import { Field } from '@/components/ui';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
@@ -44,9 +46,9 @@ export default function Receipts({ temple, can }) {
               ['pay.method', (r) => t(`method.${r.method}`)],
               ['common.status', (r) => (r.status === 'ISSUED' ? t('col.issued') : <>{t('col.cancelled')}<span className="block text-muted">{r.cancelReason}</span></>)],
               ['common.actions', (r) => (
-                <div className="flex flex-wrap gap-2">
-                  <ReceiptButtons templeId={temple.id} receipt={r} />
-                  {can('collection:cancel') && r.status === 'ISSUED' && <Button variant="ghost" onClick={() => setCancelling(r)}>{t('col.cancelReceipt')}</Button>}
+                <div className="flex gap-1">
+                  <ReceiptButtons icons templeId={temple.id} receipt={r} />
+                  {can('collection:cancel') && r.status === 'ISSUED' && <RowAction icon={Ban} label={t('col.cancelReceipt')} danger onClick={() => setCancelling(r)} />}
                 </div>
               )],
             ]} />

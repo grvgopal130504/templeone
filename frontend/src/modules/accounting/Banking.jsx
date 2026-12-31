@@ -1,3 +1,5 @@
+import { Lock } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import FormDialog from '@/components/FormDialog';
@@ -120,7 +122,7 @@ export function Years({ temple, can }) {
             ['plan.start', (y) => formatDate(y.startDate)],
             ['plan.end', (y) => formatDate(y.endDate)],
             ['common.status', (y) => t(`ystatus.${y.status}`)],
-            ['common.actions', (y) => y.status === 'OPEN' && y.endDate < todayIST() && can('year:close') && <Button variant="outline" onClick={() => setClosing(y)}>{t('year.close')}</Button>],
+            ['common.actions', (y) => y.status === 'OPEN' && y.endDate < todayIST() && can('year:close') && <RowAction icon={Lock} label={t('year.close')} onClick={() => setClosing(y)} />],
           ]} />
         )}
       </Loaded>

@@ -1,3 +1,5 @@
+import { Trash2 } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DataTable from '@/components/DataTable';
@@ -74,7 +76,7 @@ function Detail({ temple, can }) {
             </div>
             <DataTable rows={rows} columns={[
               ...columns,
-              ...(manage ? [['common.actions', (r) => <Button variant="ghost" onClick={() => run(() => api.delete(`${root}/${path}/${r.id}`))}>{t('common.remove')}</Button>]] : []),
+              ...(manage ? [['common.actions', (r) => <RowAction icon={Trash2} label={t('common.remove')} danger onClick={() => run(() => api.delete(`${root}/${path}/${r.id}`))} />]] : []),
             ]} />
           </section>
         );

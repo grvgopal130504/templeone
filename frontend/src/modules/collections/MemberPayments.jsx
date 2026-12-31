@@ -19,7 +19,7 @@ export default function MemberPayments({ templeId, memberId }) {
             ['pay.kind', (r) => r.donation?.fund.name ?? r.sandha?.subscription?.name ?? t(`kind.${r.category}`)],
             ['pay.amount', (r) => formatINR(r.amount)],
             ['common.status', (r) => t(r.status === 'ISSUED' ? 'col.issued' : 'col.cancelled')],
-            ['common.actions', (r) => <div className="flex gap-2"><ReceiptButtons templeId={templeId} receipt={r} /></div>],
+            ['common.actions', (r) => <div className="flex gap-1"><ReceiptButtons icons templeId={templeId} receipt={r} /></div>],
           ]} />
         )}
       </Loaded>

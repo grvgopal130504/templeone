@@ -1,3 +1,5 @@
+import { KeyRound, Pencil, Power, PowerOff } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
@@ -53,10 +55,10 @@ function Accounts({ user }) {
             ['user.lastLogin', (r) => (r.lastLoginAt ? formatDateTime(r.lastLoginAt) : '—')],
             ['common.status', (r) => <>{t(r.isActive ? 'common.active' : 'common.inactive')}<span className="block text-muted">{[r.locked && t('user.locked'), r.mustChangePassword && t('user.mustChange')].filter(Boolean).join(' · ')}</span></>],
             ['common.actions', (r) => mayChange(r) && (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
-                <Button variant="ghost" onClick={() => setChanging(r)}>{t(r.isActive ? 'common.deactivate' : 'common.activate')}</Button>
-                <Button variant="ghost" onClick={() => setResetting(r)}>{t('user.resetPassword')}</Button>
+              <div className="flex gap-1">
+                <RowAction icon={Pencil} label={t('common.edit')} onClick={() => setEditing(r)} />
+                <RowAction icon={r.isActive ? PowerOff : Power} label={t(r.isActive ? 'common.deactivate' : 'common.activate')} onClick={() => setChanging(r)} />
+                <RowAction icon={KeyRound} label={t('user.resetPassword')} onClick={() => setResetting(r)} />
               </div>
             )],
           ]} />

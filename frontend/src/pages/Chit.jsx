@@ -1,3 +1,5 @@
+import { Power, PowerOff } from 'lucide-react';
+import RowAction from '@/components/RowAction';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import DataTable from '@/components/DataTable';
@@ -71,9 +73,7 @@ function Schemes({ temple, can }) {
             ['chit.dividend', (r) => t(`dividend.${r.dividendMethod}`)],
             ...(can('chit:manage')
               ? [['common.actions', (r) => (
-                  <Button variant="ghost" onClick={() => api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload)}>
-                    {t(r.isActive ? 'common.deactivate' : 'common.activate')}
-                  </Button>
+                  <RowAction icon={r.isActive ? PowerOff : Power} label={t(r.isActive ? 'common.deactivate' : 'common.activate')} onClick={() => api.patch(`${base}/${r.id}`, { isActive: !r.isActive }).then(list.reload)} />
                 )]]
               : []),
           ]} />
