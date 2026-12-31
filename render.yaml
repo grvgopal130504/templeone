@@ -16,9 +16,12 @@ services:
         sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
+      # TEMPORARY sample sign-in. Before real use: set SEED_ADMIN_RESET to "false", then change the password in the app.
       - key: SEED_ADMIN_EMAIL
-        sync: false
-      - key: SEED_ADMIN_PASSWORD # choose a strong one, not the sample password
-        sync: false
+        value: admin@nexora.com
+      - key: SEED_ADMIN_PASSWORD
+        value: Admin@123
+      - key: SEED_ADMIN_RESET # "true" puts the password back to the one above at every start
+        value: "true"
       - key: TRUST_PROXY
         value: "1"

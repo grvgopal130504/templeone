@@ -13,6 +13,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useTemples } from '@/context/TempleContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useResponsiveTables } from '@/hooks/useResponsiveTables';
+import { iconFor } from '@/modules/reports/config';
 import { cn } from '@/utils/cn';
 
 // Grouped by the modules in the specification. Add an entry only when its screen works.
@@ -69,6 +70,9 @@ function menuItem(pathname, search = '') {
     ?? ITEMS.find((n) => !n.tab && (n.to === pathname || (n.to !== '/' && pathname.startsWith(`${n.to}/`))));
 }
 
+/** The report a `/reports/:key` address shows. */
+const reportOf = (pathname) => /^\/reports\/([^/]+)/.exec(pathname)?.[1];
+
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const { t } = usePreferences();
@@ -85,6 +89,8 @@ export default function AppLayout() {
   const entryFor = (path, query) => {
     const n = menuItem(path, query);
     if (!n) return null;
+    const report = reportOf(path);
+    if (report) return { key: path, label: t(`rep.name.${report}`), icon: iconFor(report) };
     if (n.to !== path) return { key: path, label: `${t(n.key)} · ${t('tabs.detail')}`, icon: n.icon };
     return { key: n.tab ? `${path}?tab=${n.tab}` : path, label: t(n.key), icon: n.icon };
   };
@@ -92,7 +98,14 @@ export default function AppLayout() {
   const roleNames = [...new Set([...user.roles, ...(temple?.roles ?? [])])];
   const roleLabel = roleNames.map((r) => t(`role.${r}`)).join(', ');
   const initials = user.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  const current = item && { n: item, g: NAV.find((g) => g.items.includes(item)) };
+  // Breadcrumb: menu group, the menu entry (a link back when a page sits under it), then that page.
+  const group = item && NAV.find((g) => g.items.includes(item));
+  const under = item && item.to !== pathname ? (reportOf(pathname) ? t(`rep.name.${reportOf(pathname)}`) : t('nav.details')) : null;
+  const crumbs = item ? [
+    group.key && t(group.key) !== t(item.key) && { label: t(group.key) },
+    { label: t(item.key), to: under && item.to },
+    under && { label: under },
+  ].filter(Boolean) : [];
   const main = useRef(null);
   // Each tab comes back where it was left.
   const scrolls = useRef({});
@@ -204,11 +217,19 @@ export default function AppLayout() {
         </header>
         <TabStrip workspace={workspace} entryFor={entryFor} />
         <main ref={main} onScroll={(e) => { scrolls.current[workspace.activeKey] = e.currentTarget.scrollTop; }} className="flex-1 overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:p-6">
-          {current && (
-            <div className="mb-2 flex items-center gap-1 text-xs text-muted">
-              {current.g.key && t(current.g.key) !== t(current.n.key) && <><span>{t(current.g.key)}</span><ChevronRight size={12} aria-hidden /></>}
-              <span className="font-medium text-fg">{t(current.n.key)}</span>
-            </div>
+          {crumbs.length > 0 && (
+            <nav aria-label={t('nav.breadcrumb')} className="mb-2">
+              <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
+                {crumbs.map((c, i) => (
+                  <li key={c.label} className="flex items-center gap-1">
+                    {i > 0 && <ChevronRight size={12} aria-hidden />}
+                    {c.to
+                      ? <Link to={c.to} className="rounded underline-offset-2 hover:text-brand-700 hover:underline pointer-coarse:py-1.5">{c.label}</Link>
+                      : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} className={i === crumbs.length - 1 ? 'font-medium text-fg' : undefined}>{c.label}</span>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
           )}
           {error && <Alert>{t('error.generic')}</Alert>}
           <TabPages pages={workspace.pages} activeKey={workspace.activeKey} />

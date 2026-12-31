@@ -32,7 +32,7 @@ export function actions(page) {
   const dialog = page.getByRole('dialog');
   return {
     dialog,
-    nav: (name) => page.getByRole('navigation').getByRole('link', { name, exact: true }).click(),
+    nav: (name) => page.locator('aside').getByRole('link', { name, exact: true }).click(),
     tab: (name) => page.getByRole('tab', { name }).click(),
     button: (name) => page.getByRole('button', { name, exact: true }).click(),
     fill: (label, value) => dialog.getByLabel(label, { exact: true }).fill(value),

@@ -65,10 +65,13 @@ One Render web service serves both the API and the frontend (`render.yaml`, `dep
 1. **Neon** (neon.tech): create a project in the Singapore region. Under "Connect", copy two connection strings:
    one with "Connection pooling" on (`DATABASE_URL`) and one with it off (`DIRECT_URL`).
 2. **GitHub**: push `main`.
-3. **Render**: New > Blueprint > choose the repository. Enter `DATABASE_URL`, `DIRECT_URL`, `SEED_ADMIN_EMAIL`
-   and a strong `SEED_ADMIN_PASSWORD`. Do not create a separate Static Site.
+3. **Render**: New > Blueprint > choose the repository. Enter `DATABASE_URL` and `DIRECT_URL`. Do not create a separate Static Site.
 4. Open `https://<name>.onrender.com` and sign in with that email and password.
    `/api/v1/health` answers ok when the database is connected.
+
+**Temporary sample sign-in.** `render.yaml` and the login page use `admin@nexora.com` / `Admin@123`, so anyone can sign in.
+Before real data: empty the defaults in `frontend/src/pages/Login.jsx`, set `SEED_ADMIN_RESET` to `"false"` and
+`SEED_ADMIN_PASSWORD` to a strong value in `render.yaml`, push, then change the password in the app.
 
 Limits to know:
 

@@ -1,0 +1,24 @@
+/* Soft-shadow (neumorphic) surfaces for the reports. A faint border keeps every edge visible without the shadow. */
+:root { --neo-dark: rgb(148 163 184 / .34); --neo-light: rgb(255 255 255 / .95); }
+.dark { --neo-dark: rgb(0 0 0 / .55); --neo-light: rgb(255 255 255 / .045); }
+
+.neo {
+  background: var(--bg); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 1.4rem;
+  box-shadow: 7px 7px 16px var(--neo-dark), -7px -7px 16px var(--neo-light);
+}
+.neo-in { background: var(--bg); box-shadow: inset 3px 3px 7px var(--neo-dark), inset -3px -3px 7px var(--neo-light); }
+.neo-btn { background: var(--bg); box-shadow: 4px 4px 9px var(--neo-dark), -4px -4px 9px var(--neo-light); transition: box-shadow .15s, transform .15s; }
+.neo-btn:hover:enabled, a.neo-btn:hover { transform: translateY(-1px); }
+.neo-btn:active:enabled, a.neo-btn:active { box-shadow: inset 3px 3px 7px var(--neo-dark), inset -3px -3px 7px var(--neo-light); transform: none; }
+.neo-filters input, .neo-filters select { background: var(--bg); box-shadow: inset 2px 2px 6px var(--neo-dark), inset -2px -2px 6px var(--neo-light); }
+
+/* Headline figures: as many across as fit, never a half-empty row on a phone. */
+.kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); }
+@media (min-width: 640px) { .kpis { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
+@media (max-width: 639px) { .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Long tables scroll inside their own panel on larger screens; phones scroll the page. */
+@media (min-width: 640px) {
+  .neo-table { max-height: 34rem; overflow: auto; }
+  .neo-table table:not(.as-cards) thead { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+}

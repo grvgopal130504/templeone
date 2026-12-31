@@ -47,6 +47,7 @@ export const pageRoutes = (
     <Route path="festivals" element={<Festivals />} />
     <Route path="festivals/:id" element={<FestivalDetail />} />
     <Route path="reports" element={<Reports />} />
+    <Route path="reports/:key" element={<Reports />} />
     <Route path="accounts" element={<Accounts />} />
     <Route path="password" element={<ChangePassword />} />
     <Route path="*" element={<Navigate to="/" replace />} />
