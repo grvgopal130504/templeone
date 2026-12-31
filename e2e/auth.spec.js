@@ -7,7 +7,7 @@ test('sign in, stay signed in after reload, sign out', async ({ page }) => {
   await page.getByLabel('Password').fill(process.env.SEED_ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
-  await expect(page.getByText('Active users')).toBeVisible();
+  await expect(page.getByText('Your recent activity')).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();

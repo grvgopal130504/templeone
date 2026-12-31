@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { restartLoader } from '@/components/Loader';
 import { api, refreshSession, setAccessToken, setSessionEndHandler } from '@/services/api';
 
 const Auth = createContext(null);
@@ -19,6 +20,7 @@ export function AuthProvider({ children }) {
       async login(credentials) {
         const { data } = await api.post('/auth/login', credentials);
         setAccessToken(data.data.accessToken);
+        restartLoader();
         setState({ user: data.data.user, loading: false });
       },
       async changePassword(values) {

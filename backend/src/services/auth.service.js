@@ -1,3 +1,4 @@
+import { currentAccess } from './access.service.js';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -15,7 +16,7 @@ const RESET_MINUTES = 30;
 // Compared against when the email is unknown, so both paths take similar time.
 const DUMMY_HASH = bcrypt.hashSync(randomToken(), BCRYPT_ROUNDS);
 
-const withRoles = { roles: { include: { role: true } }, templeAccess: { include: { role: true } }, organisation: true };
+const withRoles = () => ({ roles: { include: { role: true } }, templeAccess: { where: currentAccess(), include: { role: true } }, organisation: { select: { id: true, name: true } } });
 
 export const publicUser = (u) => ({
   id: u.id,
@@ -27,7 +28,7 @@ export const publicUser = (u) => ({
   templeRoles: [...new Set((u.templeAccess ?? []).map((a) => a.role.code))],
 });
 
-export const findUser = (id) => prisma.user.findUnique({ where: { id }, include: withRoles });
+export const findUser = (id) => prisma.user.findUnique({ where: { id }, include: withRoles() });
 
 const signAccess = (user) =>
   jwt.sign({ ver: user.tokenVersion }, env.JWT_ACCESS_SECRET, {
@@ -48,7 +49,7 @@ async function issueSession(db, user, familyId = randomUUID()) {
 const revokeAll = (db, where) => db.refreshToken.updateMany({ where: { ...where, revokedAt: null }, data: { revokedAt: new Date() } });
 
 export async function login({ email, password }, ipAddress) {
-  const user = await prisma.user.findUnique({ where: { email }, include: withRoles });
+  const user = await prisma.user.findUnique({ where: { email }, include: withRoles() });
   const passwordOk = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   const locked = user?.lockedUntil && user.lockedUntil > new Date();
 
@@ -98,7 +99,7 @@ export async function refresh(token, ipAddress) {
       }
       return null;
     }
-    const user = await tx.user.findUnique({ where: { id: stored.userId }, include: withRoles });
+    const user = await tx.user.findUnique({ where: { id: stored.userId }, include: withRoles() });
     if (!user?.isActive) return null;
     return issueSession(tx, user, stored.familyId);
   });
@@ -129,7 +130,7 @@ export async function changePassword(userId, { currentPassword, password }, ipAd
     const updated = await tx.user.update({
       where: { id: userId },
       data: { passwordHash, mustChangePassword: false, tokenVersion: { increment: 1 } },
-      include: withRoles,
+      include: withRoles(),
     });
     await revokeAll(tx, { userId });
     await audit({ actorId: userId, action: 'auth.password_change', ipAddress }, tx);

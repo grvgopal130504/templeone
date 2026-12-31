@@ -24,7 +24,7 @@ async function signIn(who, email, password = PASSWORD) {
   tokens[who] = res.body.data.accessToken;
 }
 const at = (temple, path = '') => `/temples/${temple.id}${path}`;
-const addMember = async (who, temple, data) => call(who, 'post', at(temple, '/members'), data);
+const addMember = async (who, temple, data) => call(who, 'post', at(temple, '/members'), { gender: 'FEMALE', ...data });
 
 async function sheet(rows) {
   const book = new ExcelJS.Workbook();
@@ -41,10 +41,10 @@ beforeAll(async () => {
     data: { email: 'root@p2.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } },
   });
   await signIn('root', 'root@p2.local');
-  orgA = (await call('root', 'post', '/organisations', { name: 'Org A' })).body.data;
-  orgB = (await call('root', 'post', '/organisations', { name: 'Org B' })).body.data;
-  templeA = (await call('root', 'post', '/temples', { organisationId: orgA.id, code: 'aaa', name: 'Temple A' })).body.data;
-  templeB = (await call('root', 'post', '/temples', { organisationId: orgB.id, code: 'BBB', name: 'Temple B' })).body.data;
+  orgA = (await call('root', 'post', '/organisations', { name: 'Org A', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  orgB = (await call('root', 'post', '/organisations', { name: 'Org B', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  templeA = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: orgA.id, code: 'aaa', name: 'Temple A' })).body.data;
+  templeB = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: orgB.id, code: 'BBB', name: 'Temple B' })).body.data;
 
   for (const [who, org] of [['orgA', orgA], ['orgB', orgB]]) {
     const email = `${who.toLowerCase()}@p2.local`;
@@ -83,16 +83,17 @@ describe('tenant isolation', () => {
       ['get', `/members/${theirs.id}`],
       ['patch', `/members/${theirs.id}`, { name: 'Hijacked' }],
       ['get', `/members/${theirs.id}/history`],
-      ['post', '/families', { name: 'Mixed', members: [{ memberId: theirs.id }] }],
+      ['post', '/families', { name: 'Mixed', headMemberId: theirs.id, members: [{ memberId: theirs.id }] }],
     ]) {
       expect((await call('admin', method, at(templeA, path), body)).status, path).toBe(404);
     }
-    const family = (await call('admin', 'post', at(templeA, '/families'), { name: 'A only' })).body.data;
+    const own = (await addMember('admin', templeA, { name: 'A Person' })).body.data;
+    const family = (await call('admin', 'post', at(templeA, '/families'), { name: 'A only', headMemberId: own.id, members: [{ memberId: own.id }] })).body.data;
     await expect(prisma.familyMember.create({ data: { familyId: family.id, memberId: theirs.id, templeId: templeA.id } })).rejects.toThrow();
   });
 
   it('keeps organisation admins inside their organisation', async () => {
-    expect((await call('orgA', 'post', '/temples', { organisationId: orgB.id, code: 'XX', name: 'x' })).status).toBe(403);
+    expect((await call('orgA', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: orgB.id, code: 'XX', name: 'x' })).status).toBe(403);
     expect((await call('orgA', 'post', '/users', { email: 'z@p2.local', fullName: 'z', password: PASSWORD, organisationId: orgB.id })).status).toBe(403);
     const emails = (await call('orgA', 'get', '/users')).body.data.map((u) => u.email);
     expect(emails).not.toContain('orgb@p2.local');
@@ -117,8 +118,8 @@ describe('role permissions', () => {
     expect((await call('agent', 'get', at(templeA, '/bank-accounts'))).status).toBe(403);
     expect((await call('member', 'get', at(templeA, '/members'))).status).toBe(403);
     expect((await call('agent', 'get', '/users')).status).toBe(403);
-    expect((await call('admin', 'post', '/organisations', { name: 'No' })).status).toBe(403);
-    expect((await call('admin', 'post', '/temples', { organisationId: orgA.id, code: 'NO', name: 'no' })).status).toBe(403);
+    expect((await call('admin', 'post', '/organisations', { name: 'No', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).status).toBe(403);
+    expect((await call('admin', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: orgA.id, code: 'NO', name: 'no' })).status).toBe(403);
   });
 
   it('blocks privilege escalation', async () => {
@@ -147,7 +148,7 @@ describe('role permissions', () => {
 
 describe('temples', () => {
   it('registers bank accounts, masks numbers and keeps them out of the audit log', async () => {
-    const account = { bankName: 'Indian Bank', accountName: 'Temple A', accountNumber: '123456789012', ifsc: 'idib000a001' };
+    const account = { bankName: 'Indian Bank', accountName: 'Temple A', accountNumber: '123456789012', ifsc: 'idib000a001', branch: 'Town', signatories: 'Trustee and Treasurer' };
     expect((await call('treasurer', 'post', at(templeA, '/bank-accounts'), account)).status).toBe(201);
     expect((await call('treasurer', 'post', at(templeA, '/bank-accounts'), account)).status).toBe(409);
     expect((await call('auditor', 'get', at(templeA, '/bank-accounts'))).body.data[0].accountNumber).toBe('••••••••9012');
@@ -158,7 +159,10 @@ describe('temples', () => {
 
   it('manages committees with members of the same temple', async () => {
     const person = (await addMember('admin', templeA, { name: 'Trustee One' })).body.data;
-    const board = (await call('admin', 'post', at(templeA, '/committees'), { name: 'Board', kind: 'TRUSTEE_BOARD' })).body.data;
+    const board = (await call('admin', 'post', at(templeA, '/committees'), { name: 'Board', kind: 'TRUSTEE_BOARD', formedOn: '2026-04-01' })).body.data;
+    expect(board.formedOn).toBe('2026-04-01');
+    expect((await call('admin', 'post', at(templeA, '/committees'), { name: 'No date', kind: 'COMMITTEE' })).status).toBe(400);
+    expect((await call('admin', 'patch', at(templeA, `/committees/${board.id}`), { termEndsOn: '2026-01-01' })).status).toBe(400);
     const seats = at(templeA, `/committees/${board.id}/members`);
     const bad = await call('admin', 'post', seats, { memberId: person.id, position: 'Chair', startDate: '2026-05-01', endDate: '2026-04-01' });
     expect(bad.status).toBe(400);
@@ -205,8 +209,11 @@ describe('members and families', () => {
     expect((await call('admin', 'post', families, { name: 'F', headMemberId: x.id })).status).toBe(400);
     const family = (await call('admin', 'post', families, { name: 'F', headMemberId: x.id, members: [{ memberId: x.id }, { memberId: y.id, relationship: 'Spouse' }] })).body.data;
     expect(family.familyCode).toMatch(/^AAA-F-\d{5}$/);
-    expect((await call('admin', 'post', families, { name: 'G', members: [{ memberId: y.id }] })).status).toBe(400);
+    expect((await call('admin', 'post', families, { name: 'G', headMemberId: y.id, members: [{ memberId: y.id }] })).status).toBe(400);
     expect((await call('admin', 'patch', `${families}/${family.id}`, { members: [{ memberId: y.id }] })).status).toBe(400);
+    expect((await call('admin', 'post', families, { name: 'No head' })).status).toBe(400);
+    const detailed = await call('admin', 'patch', `${families}/${family.id}`, { kulaDeivam: 'Karuppasamy', nativePlace: 'Theni', phone: '' });
+    expect(detailed.body.data).toMatchObject({ kulaDeivam: 'Karuppasamy', nativePlace: 'Theni', phone: null });
     expect((await call('admin', 'delete', `${families}/${family.id}`)).status).toBe(200);
     expect((await call('admin', 'get', at(templeA, `/members/${x.id}`))).body.data.family).toBeNull();
   });

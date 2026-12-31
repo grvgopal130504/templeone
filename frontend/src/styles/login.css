@@ -1,0 +1,34 @@
+/* Sign-in animations from the TradeOne design. */
+@keyframes nx-float { 0%,100% { transform: translateY(0px) } 50% { transform: translateY(-9px) } }
+@keyframes nx-float-hub { 0%,100% { transform: translateY(0px) } 50% { transform: translateY(-6px) } }
+@keyframes nx-flow { to { stroke-dashoffset: -48 } }
+@keyframes nx-flow-slow { to { stroke-dashoffset: -48 } }
+@keyframes nx-twinkle { 0%,100% { opacity: .2 } 50% { opacity: .95 } }
+@keyframes nx-glow { 0%,100% { opacity: .6 } 50% { opacity: 1 } }
+@keyframes nx-orb-breathe { 0%,100% { opacity: .75; transform: scale(1) } 50% { opacity: 1; transform: scale(1.08) } }
+@keyframes nx-mesh-drift { 0%,100% { transform: translate(0px, 0px) } 50% { transform: translate(-10px, 8px) } }
+@keyframes nx-bar-pulse { 0%,100% { opacity: .82; filter: brightness(1) } 50% { opacity: 1; filter: brightness(1.22) } }
+@keyframes nx-enter { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes nx-swap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
+
+.nx-float { animation: nx-float 6.2s ease-in-out infinite }
+.nx-float-b { animation: nx-float 7.4s ease-in-out infinite }
+.nx-float-c { animation: nx-float 8.6s ease-in-out infinite }
+.nx-float-hub { animation: nx-float-hub 6.8s ease-in-out infinite }
+.nx-flow { stroke-dasharray: 6 10; animation: nx-flow 2.4s linear infinite }
+.nx-flow-slow { stroke-dasharray: 5 11; animation: nx-flow-slow 3.4s linear infinite }
+.nx-twinkle { animation: nx-twinkle 3.8s ease-in-out infinite }
+.nx-glow { animation: nx-glow 4.6s ease-in-out infinite }
+.nx-orb { animation: nx-orb-breathe 9s ease-in-out infinite }
+.nx-mesh-drift { animation: nx-mesh-drift 14s ease-in-out infinite }
+.nx-bar-pulse { animation: nx-bar-pulse 3.2s ease-in-out infinite }
+.nx-enter { opacity: 0; animation: nx-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards }
+.nx-swap { animation: nx-swap 0.25s cubic-bezier(0.22, 1, 0.36, 1) }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-float,.nx-float-b,.nx-float-c,.nx-float-hub,.nx-flow,.nx-flow-slow,.nx-twinkle,.nx-glow,.nx-orb,.nx-mesh-drift,.nx-bar-pulse,.nx-enter,.nx-swap {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -23,6 +23,7 @@ function List({ temple, can }) {
 
   const create = async (values) => {
     const { data } = await api.post(base, values);
+    setDialog(null);
     navigate(`/members/${data.data.id}`);
   };
 

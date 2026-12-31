@@ -1,11 +1,12 @@
 import { usePreferences } from '@/context/PreferencesContext';
+import Loader from './Loader';
 import { Alert, Button } from './ui';
 
 export function PageHeader({ title, children }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">{children}</div>
     </div>
   );
 }
@@ -21,6 +22,6 @@ export function Loaded({ state, children }) {
       </div>
     );
   }
-  if (state.data === null) return <p role="status">{t('common.loading')}</p>;
+  if (state.data === null) return <Loader />;
   return children(state.data, state.meta);
 }

@@ -35,8 +35,8 @@ beforeAll(async () => {
   const role = await prisma.role.findUnique({ where: { code: 'SUPER_ADMIN' } });
   await prisma.user.create({ data: { email: 'root@p8.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } } });
   await signIn('root', 'root@p8.local');
-  const org = (await call('root', 'post', '/organisations', { name: 'Org P8' })).body.data;
-  temple = (await call('root', 'post', '/temples', { organisationId: org.id, code: 'REP', name: 'அருள்மிகு Report Temple' })).body.data;
+  const org = (await call('root', 'post', '/organisations', { name: 'Org P8', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  temple = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: 'REP', name: 'அருள்மிகு Report Temple' })).body.data;
   for (const [who, code] of [['treasurer', 'TREASURER'], ['agent', 'COLLECTION_AGENT']]) {
     expect((await post('root', '/users', { email: `${who}@p8.local`, role: code, fullName: who, password: PASSWORD })).status).toBe(201);
     await signIn(who, `${who}@p8.local`);

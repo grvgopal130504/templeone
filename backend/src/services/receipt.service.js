@@ -3,7 +3,7 @@ import { prisma } from '../config/db.js';
 import { AppError } from '../utils/http.js';
 import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { Decimal } from '../utils/money.js';
-import { festivalLink } from './festival.link.js';
+import { festivalLink, assertNotSettled } from './festival.link.js';
 import { nextNumbers } from './member.service.js';
 import { bankLedger, openYear, post, reverse, systemAccount } from './posting.service.js';
 import { record } from './temple.service.js';
@@ -12,7 +12,13 @@ const include = {
   sandha: { include: { subscription: { select: { name: true } } } },
   donation: { include: { fund: { select: { name: true, nameTa: true } } } },
 };
-export const receiptView = (r) => ({ ...r, date: fromDate(r.date), idempotencyKey: undefined });
+export const receiptView = (r) => ({
+  ...r,
+  date: fromDate(r.date),
+  idempotencyKey: undefined,
+  // The full PAN is printed on the donor's receipt only.
+  donation: r.donation?.donorPan ? { ...r.donation, donorPan: `••••••${r.donation.donorPan.slice(-4)}` } : r.donation,
+});
 
 /** Collectors without collection:read_all see only what they collected. */
 export const ownOnly = (req) => (req.temple.permissions.includes('collection:read_all') ? {} : { collectedBy: req.user.id });
@@ -64,6 +70,7 @@ export async function issueReceipt(req, { series, category, payerName, memberId,
       await tx.receipt.create({
         data: {
           ...links, id, templeId, financialYearId: year.id, series, number, receiptNo, date: toDate(date), memberId, payerName, category,
+          payerPhone: req.body.payerPhone, inNameOf: req.body.anonymous ? null : req.body.inNameOf, remarks: req.body.remarks,
           amount: new Decimal(amount), method, reference, bankAccountId, collectedBy: req.user.id, journalEntryId: entry.id, idempotencyKey,
         },
       });
@@ -86,7 +93,7 @@ export async function listReceipts(req, { q, from, to, series, status, memberId,
     ...ownOnly(req),
     series, status, memberId,
     date: from || to ? { gte: toDate(from), lte: toDate(to) } : undefined,
-    OR: q ? ['receiptNo', 'payerName', 'reference'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
+    OR: q ? ['receiptNo', 'payerName', 'payerPhone', 'inNameOf', 'reference'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
   };
   const [rows, total, issued] = await Promise.all([
     prisma.receipt.findMany({ where, include, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
@@ -117,6 +124,7 @@ export function cancelReceipt(req, id) {
   const { reason } = req.body;
   return prisma.$transaction(async (tx) => {
     const receipt = await findReceipt(req, id, tx);
+    await assertNotSettled(tx, req.temple.id, receipt.festivalId);
     // Only one request can move ISSUED to CANCELLED.
     const { count } = await tx.receipt.updateMany({
       where: { id, status: 'ISSUED' },

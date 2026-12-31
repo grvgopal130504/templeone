@@ -71,7 +71,10 @@ function Detail({ temple, manage }) {
     if (value === null || value === undefined || value === '') return '—';
     if (field === 'status') return t(`status.${value}`);
     if (field === 'gender') return t(`gender.${value}`);
-    if (field === 'dateOfBirth' || field === 'joinedOn') return formatDate(value);
+    if (field === 'maritalStatus') return t(`marital.${value}`);
+    if (field === 'nakshatram') return t(`star.${value}`);
+    if (field === 'rasi') return t(`rasi.${value}`);
+    if (field === 'dateOfBirth' || field === 'joinedOn' || field === 'weddingDate') return formatDate(value);
     return String(value);
   };
 
@@ -89,7 +92,10 @@ function Detail({ temple, manage }) {
               {[
                 ['member.id', m.memberCode], ['member.nameTa', m.nameTa], ['common.status', t(`status.${m.status}`)],
                 ['member.gender', show('gender', m.gender)], ['member.dob', show('dateOfBirth', m.dateOfBirth)], ['member.joined', show('joinedOn', m.joinedOn)],
-                ['field.phone', m.phone], ['field.email', m.email],
+                ['member.guardian', m.guardianName], ['member.marital', show('maritalStatus', m.maritalStatus)], ['member.wedding', show('weddingDate', m.weddingDate)],
+                ['member.occupation', m.occupation], ['member.blood', m.bloodGroup], ['member.gothram', m.gothram],
+                ['member.star', show('nakshatram', m.nakshatram)], ['member.rasi', show('rasi', m.rasi)],
+                ['field.phone', m.phone], ['member.altPhone', m.alternatePhone], ['field.email', m.email],
                 ['field.address', [m.address, m.city, m.district, m.state, m.pincode].filter(Boolean).join(', ')],
                 ['member.family', m.family && `${m.family.name} (${m.family.familyCode})${m.family.isHead ? ` · ${t('family.head')}` : ''}`],
                 ['member.notes', m.notes],

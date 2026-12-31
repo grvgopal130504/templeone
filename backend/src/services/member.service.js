@@ -13,13 +13,14 @@ export const memberView = ({ photoFile, familyLink, ...m }) => ({
   ...m,
   dateOfBirth: fromDate(m.dateOfBirth),
   joinedOn: fromDate(m.joinedOn),
+  weddingDate: fromDate(m.weddingDate),
   hasPhoto: Boolean(photoFile),
   family: familyLink
     ? { ...familyLink.family, relationship: familyLink.relationship, isHead: familyLink.family.headMemberId === m.id }
     : null,
 });
 
-const toData = ({ dateOfBirth, joinedOn, ...rest }) => ({ ...rest, dateOfBirth: toDate(dateOfBirth), joinedOn: toDate(joinedOn) });
+const toData = ({ dateOfBirth, joinedOn, weddingDate, ...rest }) => ({ ...rest, dateOfBirth: toDate(dateOfBirth), joinedOn: toDate(joinedOn), weddingDate: toDate(weddingDate) });
 
 /** Reserves `count` numbers inside the caller's transaction and returns the first. */
 export async function nextNumbers(tx, templeId, series, count = 1) {

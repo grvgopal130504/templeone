@@ -1,3 +1,4 @@
+import Loader from '@/components/Loader';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useTemples } from '@/context/TempleContext';
 import { Alert } from './ui';
@@ -6,7 +7,7 @@ import { Alert } from './ui';
 export default function RequireTemple({ permission, children }) {
   const { temple, loading, failed, can } = useTemples();
   const { t } = usePreferences();
-  if (loading) return <p role="status">{t('common.loading')}</p>;
+  if (loading) return <Loader />;
   if (failed) return <Alert>{t('error.generic')}</Alert>;
   if (!temple) return <p>{t('temple.choose')}</p>;
   if (!can(permission)) return <Alert>{t('common.noAccess')}</Alert>;

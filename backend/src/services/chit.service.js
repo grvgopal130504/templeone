@@ -342,6 +342,8 @@ export const settle = (req, groupId) =>
     for (const t of tickets) {
       const amount = credit(dues.filter((d) => d.ticketId === t.id));
       if (amount.isZero()) continue;
+      // After one settlement payout is reversed, the others stay paid.
+      if (await tx.chitPayout.count({ where: { ticketId: t.id, kind: 'SETTLEMENT', status: 'PAID' } })) continue;
       await payOut(tx, req, group, { ticketId: t.id, kind: 'SETTLEMENT', amount, debitKey: 'CHIT_FUNDS' });
       paid = paid.plus(amount);
     }

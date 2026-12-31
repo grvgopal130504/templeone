@@ -48,7 +48,7 @@ export function Reconciliation({ temple, can }) {
                 ['acc.credit', (l) => formatINR(l.credit)],
                 ['rec.cleared', (l) => (manage
                   ? <input type="date" aria-label={`${t('rec.cleared')} ${l.narration}`} value={l.clearedOn ?? ''} min={l.date} max={todayIST()} onChange={(e) => clear(l, e.target.value)}
-                      className="h-9 rounded-md border border-line bg-card px-2" />
+                      className="h-9 rounded-xl border border-line bg-card px-2" />
                   : formatDate(l.clearedOn))],
               ]} />
               {manage && <Button onClick={() => setSaving(true)}>{t('rec.save')}</Button>}

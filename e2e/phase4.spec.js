@@ -12,8 +12,8 @@ async function setUp(request) {
     expect(r.ok(), path).toBeTruthy();
     return (await r.json()).data;
   };
-  const org = await post('/organisations', { name: `Expense Trust ${run}` });
-  const temple = await post('/temples', { organisationId: org.id, code: `X${run}`, name: `Expense Temple ${run}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்' });
+  const org = await post('/organisations', { name: `Expense Trust ${run}`, type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' });
+  const temple = await post('/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: `X${run}`, name: `Expense Temple ${run}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்' });
   const users = {};
   for (const [key, role] of [['accountant', 'ACCOUNTANT'], ['treasurer', 'TREASURER']]) {
     users[key] = `${key}-${run.toLowerCase()}@nexora.local`;
@@ -79,7 +79,7 @@ test('budget, enter a bill, approve it, pay it and print the voucher', async ({ 
   await nav('Budgets');
   await page.getByRole('button', { name: 'Approve budget' }).click();
   await dialog.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.locator('main p').first()).toContainText('· Approved');
+  await expect(page.locator('main p:visible').first()).toContainText('· Approved');
   await nav('Expenses');
   await page.getByRole('link', { name: new RegExp(`X${run}-E-`) }).click();
   expect(page.url()).toBe(url);

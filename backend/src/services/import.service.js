@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import { prisma } from '../config/db.js';
 import { AppError } from '../utils/http.js';
 import { fromDate, toDate } from '../utils/data.js';
-import { memberCreateSchema } from '../validators/member.validator.js';
+import { memberImportSchema } from '../validators/member.validator.js';
 import { code, nextNumbers, searchWhere } from './member.service.js';
 import { record } from './temple.service.js';
 
@@ -11,8 +11,12 @@ const COLUMNS = [
   ['name', 'Name'], ['nameTa', 'Name (Tamil)'], ['gender', 'Gender'], ['dateOfBirth', 'Date of birth'],
   ['phone', 'Phone'], ['email', 'Email'], ['address', 'Address'], ['city', 'City'], ['district', 'District'],
   ['state', 'State'], ['pincode', 'PIN code'], ['status', 'Status'], ['joinedOn', 'Joined on'], ['notes', 'Notes'],
+  ['guardianName', 'Father or spouse name'], ['maritalStatus', 'Marital status'], ['weddingDate', 'Wedding date'], ['occupation', 'Occupation'],
+  ['alternatePhone', 'Alternate phone'], ['nakshatram', 'Nakshatram'], ['rasi', 'Rasi'], ['gothram', 'Gothram'], ['bloodGroup', 'Blood group'],
 ];
-const DATES = ['dateOfBirth', 'joinedOn'];
+const DATES = ['dateOfBirth', 'joinedOn', 'weddingDate'];
+// Written in capitals in the database.
+const CODES = ['gender', 'status', 'maritalStatus', 'nakshatram', 'rasi', 'bloodGroup'];
 
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('-') : '');
 
@@ -31,7 +35,7 @@ export const template = () => workbook([]);
 export async function exportMembers(req, query) {
   const rows = await prisma.member.findMany({ where: searchWhere(req.temple.id, query), orderBy: { memberCode: 'asc' } });
   const file = await workbook(
-    rows.map((m) => ({ ...m, dateOfBirth: dmy(fromDate(m.dateOfBirth)), joinedOn: dmy(fromDate(m.joinedOn)) })),
+    rows.map((m) => ({ ...m, dateOfBirth: dmy(fromDate(m.dateOfBirth)), joinedOn: dmy(fromDate(m.joinedOn)), weddingDate: dmy(fromDate(m.weddingDate)) })),
     [['memberCode', 'Member ID']],
   );
   await record(prisma, req, 'member.export', 'member', null, null, { count: rows.length });
@@ -89,14 +93,14 @@ export async function importMembers(req) {
     for (const [i, field, label] of columns) {
       try {
         const value = cellText(row.getCell(i).value, DATES.includes(field));
-        if (value !== '') input[field] = ['gender', 'status'].includes(field) ? value.toUpperCase() : value;
+        if (value !== '') input[field] = CODES.includes(field) ? value.toUpperCase() : value;
       } catch (error) {
         readable = false;
         errors.push({ row: number, field: label, message: error.message });
       }
     }
     if (!readable) continue;
-    const parsed = memberCreateSchema.safeParse(input);
+    const parsed = memberImportSchema.safeParse(input);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         errors.push({ row: number, field: COLUMNS.find(([f]) => f === issue.path[0])?.[1] ?? '', message: issue.message });
@@ -117,6 +121,7 @@ export async function importMembers(req) {
           ...m,
           dateOfBirth: toDate(m.dateOfBirth),
           joinedOn: toDate(m.joinedOn),
+          weddingDate: toDate(m.weddingDate),
           templeId: req.temple.id,
           memberCode: code(req.temple, 'M', first + i),
           createdBy: req.user.id,

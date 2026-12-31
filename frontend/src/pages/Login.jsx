@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import HealthTag from '@/components/HealthTag';
 import AuthLayout from '@/layouts/AuthLayout';
 import { Alert, Button, Field } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -13,7 +14,10 @@ export default function Login() {
   const { login } = useAuth();
   const { t } = usePreferences();
   const [failure, setFailure] = useState(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(loginSchema) });
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: 'admin@nexora.com', password: 'Admin@123' },
+  });
 
   const submit = async (values) => {
     setFailure(null);
@@ -29,6 +33,7 @@ export default function Login() {
         <Button type="submit" className="w-full" disabled={isSubmitting}>{t(isSubmitting ? 'common.loading' : 'auth.signIn')}</Button>
       </form>
       <Link to="/forgot-password" className="text-sm underline">{t('auth.forgot')}</Link>
+      <HealthTag />
     </AuthLayout>
   );
 }

@@ -1,29 +1,34 @@
 import { prisma } from '../config/db.js';
+import { bankLedger } from './posting.service.js';
 import { AppError } from '../utils/http.js';
 import { fromDate, notFoundError, snapshot, toDate } from '../utils/data.js';
 import { forbidden, isOrgAdminOf, isSuperAdmin, withAccess } from './access.service.js';
 import { audit } from './audit.service.js';
 
 // ---- organisations ----
-export const listOrganisations = (user) =>
-  prisma.organisation.findMany({
+const organisationView = ({ _count, ...o }) => ({ ...o, registrationDate: fromDate(o.registrationDate), templeCount: _count?.temples });
+
+export const listOrganisations = async (user) =>
+  (await prisma.organisation.findMany({
     where: isSuperAdmin(user) ? {} : { id: user.organisation?.id ?? '00000000-0000-0000-0000-000000000000' },
     orderBy: { name: 'asc' },
-  });
+    include: { _count: { select: { temples: true } } },
+  })).map(organisationView);
 
 export function saveOrganisation(req, id) {
   if (!isSuperAdmin(req.user)) throw forbidden();
+  const data = { ...req.body, registrationDate: toDate(req.body.registrationDate) };
   return prisma.$transaction(async (tx) => {
     const before = id ? await tx.organisation.findUnique({ where: { id } }) : null;
     if (id && !before) throw notFoundError('Organisation');
     const after = id
-      ? await tx.organisation.update({ where: { id }, data: req.body })
-      : await tx.organisation.create({ data: req.body });
+      ? await tx.organisation.update({ where: { id }, data })
+      : await tx.organisation.create({ data });
     await audit(
       { actorId: req.user.id, action: id ? 'organisation.update' : 'organisation.create', entity: 'organisation', recordId: after.id, before: snapshot(before), after: snapshot(after), ipAddress: req.ip },
       tx,
     );
-    return after;
+    return organisationView(after);
   });
 }
 
@@ -63,11 +68,13 @@ export function updateTemple(req) {
 
 // ---- bank accounts ----
 export const maskAccount = (number) => `${'•'.repeat(Math.max(number.length - 4, 0))}${number.slice(-4)}`;
+const bankView = (row) => ({ ...row, openedOn: fromDate(row.openedOn) });
 const masked = (row) => row && { ...row, accountNumber: maskAccount(row.accountNumber) };
 
 export async function listBankAccounts(temple) {
   const rows = await prisma.templeBankAccount.findMany({ where: { templeId: temple.id }, orderBy: { createdAt: 'asc' } });
-  return temple.permissions.includes('bank:manage') ? rows : rows.map(masked);
+  const views = rows.map(bankView);
+  return temple.permissions.includes('bank:manage') ? views : views.map(masked);
 }
 
 export function saveBankAccount(req, id) {
@@ -75,17 +82,21 @@ export function saveBankAccount(req, id) {
   return prisma.$transaction(async (tx) => {
     const before = id ? await tx.templeBankAccount.findFirst({ where: { id, templeId } }) : null;
     if (id && !before) throw notFoundError('Bank account');
+    const data = { ...req.body, openedOn: toDate(req.body.openedOn) };
     const after = id
-      ? await tx.templeBankAccount.update({ where: { id }, data: req.body })
-      : await tx.templeBankAccount.create({ data: { ...req.body, templeId } });
+      ? await tx.templeBankAccount.update({ where: { id }, data })
+      : await tx.templeBankAccount.create({ data: { ...data, templeId } });
+    if (after.isActive) await bankLedger(tx, templeId, after.id, after.isChit ? 'CHIT' : 'TEMPLE');
     // Full account numbers are kept out of the audit log.
     await record(tx, req, id ? 'bank.update' : 'bank.create', 'bank_account', after.id, masked(before), masked(after));
-    return after;
+    return bankView(after);
   });
 }
 
 // ---- committees ----
 const seatView = (s) => ({ ...s, startDate: fromDate(s.startDate), endDate: fromDate(s.endDate) });
+
+const committeeView = (c) => ({ ...c, formedOn: fromDate(c.formedOn), termEndsOn: fromDate(c.termEndsOn) });
 
 export async function listCommittees(temple) {
   const rows = await prisma.committee.findMany({
@@ -93,7 +104,7 @@ export async function listCommittees(temple) {
     orderBy: [{ kind: 'desc' }, { name: 'asc' }],
     include: { members: { orderBy: { createdAt: 'asc' }, include: { member: { select: { name: true, memberCode: true, phone: true } } } } },
   });
-  return rows.map((c) => ({ ...c, members: c.members.map(seatView) }));
+  return rows.map((c) => ({ ...committeeView(c), members: c.members.map(seatView) }));
 }
 
 export function saveCommittee(req, id) {
@@ -101,11 +112,15 @@ export function saveCommittee(req, id) {
   return prisma.$transaction(async (tx) => {
     const before = id ? await tx.committee.findFirst({ where: { id, templeId } }) : null;
     if (id && !before) throw notFoundError('Committee');
+    const data = { ...req.body, formedOn: toDate(req.body.formedOn), termEndsOn: toDate(req.body.termEndsOn) };
+    const formed = data.formedOn ?? before?.formedOn;
+    const ends = data.termEndsOn === undefined ? before?.termEndsOn : data.termEndsOn;
+    if (formed && ends && ends < formed) throw new AppError(400, 'VALIDATION_ERROR', 'The term ends before it starts', [{ field: 'termEndsOn', message: 'Before the formation date' }]);
     const after = id
-      ? await tx.committee.update({ where: { id }, data: req.body })
-      : await tx.committee.create({ data: { ...req.body, templeId } });
+      ? await tx.committee.update({ where: { id }, data })
+      : await tx.committee.create({ data: { ...data, templeId } });
     await record(tx, req, id ? 'committee.update' : 'committee.create', 'committee', after.id, before, after);
-    return after;
+    return committeeView(after);
   });
 }
 

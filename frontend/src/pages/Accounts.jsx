@@ -4,7 +4,7 @@ import Vouchers from '@/modules/accounting/Vouchers';
 import FormDialog from '@/components/FormDialog';
 import { Button } from '@/components/ui';
 import { api } from '@/services/api';
-import { accountSchema } from '@/validations/accounting';
+import { accountEditSchema, accountSchema } from '@/validations/accounting';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
 import RequireTemple from '@/components/RequireTemple';
@@ -16,6 +16,7 @@ import { formatDate, formatINR } from '@/utils/format';
 function Balances({ temple, can }) {
   const { t, lang } = usePreferences();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null);
   const list = useFetch(`/temples/${temple.id}/accounts`);
   return (
     <>
@@ -27,9 +28,15 @@ function Balances({ temple, can }) {
           ['acc.debit', (r) => formatINR(r.debit)],
           ['acc.credit', (r) => formatINR(r.credit)],
           ['acc.balance', (r) => <strong>{formatINR(r.balance)}</strong>],
+          ...(can('account:manage') ? [['common.actions', (r) => <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>]] : []),
         ]} />
       )}
     </Loaded>
+    {editing && (
+      <FormDialog title="acc.edit" onClose={() => setEditing(null)} schema={accountEditSchema} values={{ name: editing.name, nameTa: editing.nameTa ?? '' }}
+        fields={[{ name: 'name', label: 'member.name' }, { name: 'nameTa', label: 'temple.nameTa' }]}
+        onSubmit={async (values) => { await api.patch(`/temples/${temple.id}/accounts/${editing.id}`, values); setEditing(null); list.reload(); }} />
+    )}
     {adding && (
       <FormDialog title="acc.add" onClose={() => setAdding(false)} schema={accountSchema} values={{ type: 'EXPENSE' }}
         fields={[

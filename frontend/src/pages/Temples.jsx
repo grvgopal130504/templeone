@@ -1,3 +1,4 @@
+import Loader from '@/components/Loader';
 import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import { PageHeader } from '@/components/Page';
@@ -12,6 +13,8 @@ import { contactFields } from '@/modules/fields';
 import { api, errorKey } from '@/services/api';
 import { templeCreateSchema, templeSchema } from '@/validations/records';
 import TempleSettings from '@/modules/TempleSettings';
+
+const CATEGORIES = ['SHIVA', 'VISHNU', 'AMMAN', 'MURUGAN', 'VINAYAGAR', 'VILLAGE', 'OTHER'];
 
 export default function Temples() {
   const { user } = useAuth();
@@ -28,14 +31,21 @@ export default function Temples() {
   const fields = [
     ...(isNew
       ? [
-          { name: 'organisationId', label: 'temple.organisation', options: (organisations.data ?? []).map((o) => [o.id, o.name]) },
-          { name: 'code', label: 'temple.code' },
+          { name: 'organisationId', label: 'temple.organisation', options: (organisations.data ?? []).map((o) => [o.id, o.name]), required: true },
+          { name: 'code', label: 'temple.code', required: true },
         ]
       : []),
-    { name: 'name', label: 'temple.name' },
+    { name: 'name', label: 'temple.name', required: true },
     { name: 'nameTa', label: 'temple.nameTa' },
     { name: 'fyStartMonth', label: 'temple.fy', options: months },
-    ...contactFields,
+    { name: 'category', label: 'temple.category', options: [['', '—'], ...CATEGORIES.map((x) => [x, t(`tcat.${x}`)])], required: true },
+    { name: 'mainDeity', label: 'temple.deity', required: true },
+    { name: 'hrceNumber', label: 'temple.hrce' },
+    { name: 'establishedYear', label: 'temple.year' },
+    { name: 'darshanHours', label: 'temple.hours' },
+    { name: 'contactPerson', label: 'org.contact', required: true },
+    // A temple cannot be saved without these.
+    ...contactFields.map((f) => ({ ...f, required: ['phone', 'city', 'district', 'state'].includes(f.name) })),
   ];
 
   const save = async (values) => {
@@ -59,11 +69,11 @@ export default function Temples() {
     }
   };
 
-  if (loading) return <p role="status">{t('common.loading')}</p>;
+  if (loading) return <Loader />;
   return (
     <div className="space-y-4">
       <PageHeader title={t('nav.temples')}>
-        {canCreate && <Button onClick={() => setEditing({ fyStartMonth: 4 })}>{t('temple.add')}</Button>}
+        {canCreate && <Button onClick={() => setEditing({ fyStartMonth: 4, state: 'Tamil Nadu' })}>{t('temple.add')}</Button>}
       </PageHeader>
       {failed && <Alert>{t('error.generic')}</Alert>}
       <DataTable
@@ -72,7 +82,9 @@ export default function Temples() {
           ['temple.code', (r) => r.code],
           ['temple.name', (r) => <>{r.name}{r.nameTa && <span className="block text-muted">{r.nameTa}</span>}</>],
           ['temple.organisation', (r) => r.organisation.name],
-          ['field.city', (r) => r.city],
+          ['temple.deity', (r) => <>{r.mainDeity || '—'}<span className="block text-muted">{t(`tcat.${r.category}`)}</span></>],
+          ['field.city', (r) => [r.city, r.district].filter(Boolean).join(', ') || '—'],
+          ['org.contact', (r) => (r.contactPerson ? <>{r.contactPerson}<span className="block text-muted">{r.phone}</span></> : '—')],
           ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
           ['common.actions', (r) => (
             <div className="flex flex-wrap gap-2">

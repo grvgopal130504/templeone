@@ -6,9 +6,30 @@ datasource db {
   provider = "postgresql"
 }
 
+enum OrganisationType {
+  TRUST
+  SOCIETY
+  BOARD
+  PRIVATE
+}
+
 model Organisation {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
+  nameTa             String?          @map("name_ta")
+  type               OrganisationType @default(TRUST)
+  registrationNumber String?          @map("registration_number")
+  registrationDate   DateTime?        @map("registration_date") @db.Date
+  pan                String?
+  taxExemptionNumber String?          @map("tax_exemption_number")
+  contactPerson      String?          @map("contact_person")
+  phone              String?
+  email              String?
+  address            String?
+  city               String?
+  district           String?
+  state              String?
+  pincode            String?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   users     User[]
@@ -22,6 +43,7 @@ model User {
   organisationId      String?              @map("organisation_id") @db.Uuid
   email               String               @unique
   fullName            String               @map("full_name")
+  phone               String?
   passwordHash        String               @map("password_hash")
   mustChangePassword  Boolean              @default(false) @map("must_change_password")
   isActive            Boolean              @default(true) @map("is_active")
@@ -136,12 +158,28 @@ model RolePermission {
   @@map("role_permissions")
 }
 
+enum TempleCategory {
+  SHIVA
+  VISHNU
+  AMMAN
+  MURUGAN
+  VINAYAGAR
+  VILLAGE
+  OTHER
+}
+
 model Temple {
   id             String       @id @default(uuid()) @db.Uuid
   organisationId String       @map("organisation_id") @db.Uuid
   code           String       @unique
   name           String
   nameTa         String?      @map("name_ta")
+  category        TempleCategory @default(OTHER)
+  mainDeity       String?        @map("main_deity")
+  hrceNumber      String?        @map("hrce_number")
+  establishedYear Int?           @map("established_year")
+  contactPerson   String?        @map("contact_person")
+  darshanHours    String?        @map("darshan_hours")
   address        String?
   city           String?
   district       String?
@@ -183,6 +221,8 @@ model UserTempleAccess {
   userId    String   @map("user_id") @db.Uuid
   templeId  String   @map("temple_id") @db.Uuid
   roleId    String   @map("role_id") @db.Uuid
+  validUntil DateTime? @map("valid_until") @db.Date
+  note       String?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -202,6 +242,10 @@ model TempleBankAccount {
   accountName   String   @map("account_name")
   accountNumber String   @map("account_number")
   ifsc          String
+  accountType   String    @default("SAVINGS") @map("account_type")
+  signatories   String?
+  openedOn      DateTime? @map("opened_on") @db.Date
+  upiId         String?   @map("upi_id")
   isActive      Boolean  @default(true) @map("is_active")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -241,6 +285,15 @@ model Member {
   state       String?
   pincode     String?
   status      String    @default("ACTIVE")
+  guardianName   String?   @map("guardian_name")
+  maritalStatus  String?   @map("marital_status")
+  weddingDate    DateTime? @map("wedding_date") @db.Date
+  occupation     String?
+  alternatePhone String?   @map("alternate_phone")
+  nakshatram     String?
+  rasi           String?
+  gothram        String?
+  bloodGroup     String?   @map("blood_group")
   joinedOn    DateTime? @map("joined_on") @db.Date
   notes       String?
   photoFile   String?   @map("photo_file")
@@ -264,6 +317,12 @@ model Family {
   templeId     String         @map("temple_id") @db.Uuid
   familyCode   String         @unique @map("family_code")
   name         String
+  nameTa       String?        @map("name_ta")
+  kulaDeivam   String?        @map("kula_deivam")
+  gothram      String?
+  nativePlace  String?        @map("native_place")
+  city         String?
+  phone        String?
   address      String?
   headMemberId String?        @map("head_member_id") @db.Uuid
   createdBy    String         @map("created_by") @db.Uuid
@@ -299,6 +358,11 @@ model Committee {
   name        String
   kind        String            @default("COMMITTEE")
   description String?
+  nameTa           String?   @map("name_ta")
+  formedOn         DateTime? @map("formed_on") @db.Date
+  termEndsOn       DateTime? @map("term_ends_on") @db.Date
+  meetingFrequency String    @default("AS_NEEDED") @map("meeting_frequency")
+  resolutionNumber String?   @map("resolution_number")
   isActive    Boolean           @default(true) @map("is_active")
   createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -422,6 +486,9 @@ model Receipt {
   date            DateTime          @db.Date
   memberId        String?           @map("member_id") @db.Uuid
   payerName       String            @map("payer_name")
+  payerPhone      String?           @map("payer_phone")
+  inNameOf        String?           @map("in_name_of")
+  remarks         String?
   category        String
   amount          Decimal           @db.Decimal(18, 2)
   method          String
@@ -460,6 +527,9 @@ model Subscription {
   startDate   DateTime           @map("start_date") @db.Date
   endDate     DateTime?          @map("end_date") @db.Date
   isActive    Boolean            @default(true) @map("is_active")
+  collectorId   String?          @map("collector_id") @db.Uuid
+  collectionDay Int?             @map("collection_day")
+  remarks       String?
   createdBy   String             @map("created_by") @db.Uuid
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -495,6 +565,10 @@ model DonationFund {
   nameTa       String?    @map("name_ta")
   kind         String
   isRestricted Boolean    @default(false) @map("is_restricted")
+  description  String?
+  targetAmount Decimal?   @map("target_amount") @db.Decimal(18, 2)
+  startDate    DateTime?  @map("start_date") @db.Date
+  endDate      DateTime?  @map("end_date") @db.Date
   isActive     Boolean    @default(true) @map("is_active")
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -513,6 +587,8 @@ model Donation {
   anonymous    Boolean      @default(false)
   donorPhone   String?      @map("donor_phone")
   donorAddress String?      @map("donor_address")
+  donorPan     String?  @map("donor_pan")
+  donorEmail   String?      @map("donor_email")
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   receipt      Receipt      @relation(fields: [receiptId], references: [id])
@@ -528,6 +604,10 @@ model HundiBox {
   code        String
   location    String
   sealNumber  String            @map("seal_number")
+  purpose          String?
+  openingFrequency String?   @map("opening_frequency")
+  installedOn      DateTime? @map("installed_on") @db.Date
+  remarks          String?
   isActive    Boolean           @default(true) @map("is_active")
   createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -712,6 +792,7 @@ model Vendor {
   phone    String?
   address  String?
   gstin    String?
+  kind     String    @default("SUPPLIER")
   isActive Boolean   @default(true) @map("is_active")
   temple   Temple    @relation(fields: [templeId], references: [id])
   expenses Expense[]
@@ -750,6 +831,10 @@ model Expense {
   payeeName      String            @map("payee_name")
   description    String
   billNumber     String?           @map("bill_number")
+  dueDate        DateTime?         @map("due_date") @db.Date
+  priority       String            @default("NORMAL")
+  requestedBy    String?           @map("requested_by")
+  remarks        String?
   amount         Decimal           @db.Decimal(18, 2)
   paidAmount     Decimal           @default(0) @map("paid_amount") @db.Decimal(18, 2)
   status         String            @default("DRAFT")

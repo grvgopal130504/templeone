@@ -1,5 +1,5 @@
 # NEXORA project status
-Last updated: 29-12-2026
+Last updated: 30-12-2026
 
 ## Phases
 | Phase | Scope | State |
@@ -13,6 +13,15 @@ Last updated: 29-12-2026
 | 7 | Full accounting and banking | Done |
 | 8 | Live dashboard, reports, exports | Done |
 | 9 | Testing, security hardening, deployment | Built; Docker images not yet built or run |
+
+## Module audit, 30-12-2026
+- Sidebar lists every module, grouped as in the specification
+- Fixed: Collect from Sandha dues, new bank account missing from vouchers and books, budget actuals after
+  year close, chit re-settlement, settled festival totals, Sandha plan resume, member history and dropdown,
+  donation and vendor report columns, festival link lost on expense edit
+- Added: donor register, account rename, plan and festival edit, priest and employee payee types,
+  income ledger, expense ledger, budget, festival statement and donor reports, `npm run mockdata`
+- Verified: 96 API tests, 7 component tests, 9 browser tests
 
 ## Done in Phase 1
 - Login, logout, bcrypt, 15-minute access token (memory only), rotating refresh token in an
@@ -126,3 +135,25 @@ Last updated: 29-12-2026
 
 ## How to run
 See `README.md`; deployment in `docs/deployment.md`.
+
+## Design refresh, 30-12-2026
+
+The template design, animations and fonts (Inter, Noto Sans Tamil) of TradeOne_SAAS are applied to the frontend. The temple colours (navy, gold, saffron) stay the default; TradeOne's twelve colour themes are selectable from the palette button. Checked: component tests (with the temporary setup workaround), production build, 9/9 browser tests. New Tamil strings have not been reviewed by a reader.
+
+## Responsive layout, 30-12-2026
+
+Below 1024px the sidebar is a slide-out menu; on phones it also holds language, theme and sign out, dialogs open as bottom sheets, and any table too wide for its space shows one card per row (`useResponsiveTables`). Checked at 320, 375, 768, 1024 and 1280px wide in Chrome with sample data, including the 22 reports and Tamil at 320px; 9/9 browser tests, 7/7 component tests and the build pass. Not checked on a physical phone or in Safari.
+
+## Dashboard rebuild, 30-12-2026
+
+- Eight headline cards (income, expenses, surplus, cash, bank, donations, outstanding Sandha, active members). The system user and session cards are gone.
+- Charts: area, stacked bar, bar with line, donut, pie, horizontal bar, radar (bars below three categories), radial and grouped bar.
+- Drill-down: cards, chart parts and legends open the records behind them (`GET /temples/:id/dashboard/drill`). The budget chart has no "view all".
+- Checked: 97 API tests, 7 component tests and 9 browser tests pass. The browser tests needed `--timeout=120000`; some ran past the default 30 s.
+
+## Workspace tabs and start-up (30 Dec 2026)
+
+- Every page opened stays open as a tab (`components/WorkspaceTabs.jsx`): pinned Dashboard, close, close all, scroll, and Tab settings (limit 1–10, default 10). Tabs survive a refresh and are cleared on sign-out.
+- At start-up one full-window loading screen stays until the first page is ready, so it neither moves nor restarts; later loads show inside the page.
+- The default accent is orange; the login page shows a health tag; the backend root answers with a welcome message.
+

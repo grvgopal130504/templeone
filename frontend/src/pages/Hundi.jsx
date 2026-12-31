@@ -38,7 +38,7 @@ function Counts({ temple, can }) {
           ]} />
         )}
       </Loaded>
-      {opening && <OpenBoxDialog temple={temple} boxes={boxes.data} onClose={() => setOpening(false)} onOpened={(id) => navigate(`/hundi/${id}`)} />}
+      {opening && <OpenBoxDialog temple={temple} boxes={boxes.data} onClose={() => setOpening(false)} onOpened={(id) => { setOpening(false); navigate(`/hundi/${id}`); }} />}
     </>
   );
 }
@@ -49,8 +49,8 @@ function Boxes({ temple, can }) {
   const list = useFetch(base);
   const [editing, setEditing] = useState(null);
   const manage = can('hundi:manage');
-  const save = async ({ code, location, sealNumber }) => {
-    await (editing.id ? api.patch(`${base}/${editing.id}`, { location }) : api.post(base, { code, location, sealNumber }));
+  const save = async ({ code, sealNumber, ...values }) => {
+    await (editing.id ? api.patch(`${base}/${editing.id}`, values) : api.post(base, { ...values, code, sealNumber }));
     setEditing(null);
     list.reload();
   };
@@ -61,7 +61,10 @@ function Boxes({ temple, can }) {
         {(rows) => (
           <DataTable rows={rows} columns={[
             ['hundi.code', (r) => r.code],
-            ['hundi.location', (r) => r.location],
+            ['hundi.location', (r) => <>{r.location}{r.remarks && <span className="block text-muted">{r.remarks}</span>}</>],
+            ['hundi.purpose', (r) => (r.purpose ? t(`purpose.${r.purpose}`) : '—')],
+            ['hundi.frequency', (r) => (r.openingFrequency ? t(`freq.${r.openingFrequency}`) : '—')],
+            ['hundi.lastOpened', (r) => (r.lastOpened ? formatDate(r.lastOpened) : '—')],
             ['hundi.seal', (r) => r.sealNumber],
             ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
             ...(manage
@@ -78,10 +81,17 @@ function Boxes({ temple, can }) {
         )}
       </Loaded>
       {editing && (
-        <FormDialog title="hundi.addBox" onClose={() => setEditing(null)} schema={boxSchema} values={editing} onSubmit={save}
-          fields={editing.id
-            ? [{ name: 'location', label: 'hundi.location', wide: true }, { name: 'code', label: 'hundi.code', showIf: () => false }, { name: 'sealNumber', label: 'hundi.seal', showIf: () => false }]
-            : [{ name: 'code', label: 'hundi.code' }, { name: 'sealNumber', label: 'hundi.seal' }, { name: 'location', label: 'hundi.location', wide: true }]}
+        <FormDialog title={editing.id ? 'hundi.editBox' : 'hundi.addBox'} onClose={() => setEditing(null)} schema={boxSchema} values={editing} onSubmit={save}
+          fields={[
+            // The code never changes, and the seal changes only by opening the box.
+            { name: 'code', label: 'hundi.code', required: true, ...(editing.id && { showIf: () => false }) },
+            { name: 'sealNumber', label: 'hundi.seal', required: true, ...(editing.id && { showIf: () => false }) },
+            { name: 'location', label: 'hundi.location', wide: true, required: true },
+            { name: 'purpose', label: 'hundi.purpose', options: [['', t('common.none')], ...['GENERAL', 'ANNADANAM', 'TIRUPPANI', 'SPECIAL'].map((k) => [k, t(`purpose.${k}`)])] },
+            { name: 'openingFrequency', label: 'hundi.frequency', options: [['', t('common.none')], ...['WEEKLY', 'MONTHLY', 'QUARTERLY', 'FESTIVAL'].map((k) => [k, t(`freq.${k}`)])] },
+            { name: 'installedOn', label: 'hundi.installed', type: 'date' },
+            { name: 'remarks', label: 'pay.remarks', wide: true },
+          ]}
         />
       )}
     </>

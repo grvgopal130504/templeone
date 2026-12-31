@@ -13,7 +13,18 @@ const wrongState = (message = 'This step is not allowed at the current status') 
 const invalid = (field, message) => new AppError(400, 'VALIDATION_ERROR', message, [{ field, message }]);
 
 // ---- boxes ----
-export const listBoxes = (templeId) => prisma.hundiBox.findMany({ where: { templeId }, orderBy: { code: 'asc' } });
+const boxView = ({ collections, ...box }) => ({ ...box, installedOn: fromDate(box.installedOn) });
+
+export async function listBoxes(templeId) {
+  const rows = await prisma.hundiBox.findMany({
+    where: { templeId },
+    orderBy: { code: 'asc' },
+    include: { collections: { where: { status: { not: 'CANCELLED' } }, orderBy: { businessDate: 'desc' }, take: 1, select: { businessDate: true } } },
+  });
+  return rows.map((b) => ({ ...boxView(b), lastOpened: fromDate(b.collections[0]?.businessDate) }));
+}
+
+const boxData = ({ installedOn, ...body }) => ({ ...body, installedOn: toDate(installedOn) });
 
 async function useSeal(tx, templeId, boxId, sealNumber) {
   const { count } = await tx.hundiSeal.createMany({ data: [{ templeId, boxId, sealNumber }], skipDuplicates: true });
@@ -23,10 +34,10 @@ async function useSeal(tx, templeId, boxId, sealNumber) {
 export function createBox(req) {
   const templeId = req.temple.id;
   return prisma.$transaction(async (tx) => {
-    const box = await tx.hundiBox.create({ data: { ...req.body, templeId } });
+    const box = await tx.hundiBox.create({ data: { ...boxData(req.body), templeId } });
     await useSeal(tx, templeId, box.id, box.sealNumber);
     await record(tx, req, 'hundi_box.create', 'hundi_box', box.id, null, box);
-    return box;
+    return boxView(box);
   });
 }
 
@@ -35,9 +46,9 @@ export function updateBox(req, id) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.hundiBox.findFirst({ where: { id, templeId: req.temple.id } });
     if (!before) throw notFoundError('Hundi box');
-    const after = await tx.hundiBox.update({ where: { id }, data: req.body });
+    const after = await tx.hundiBox.update({ where: { id }, data: boxData(req.body) });
     await record(tx, req, 'hundi_box.update', 'hundi_box', id, before, after);
-    return after;
+    return boxView(after);
   });
 }
 

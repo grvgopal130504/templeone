@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './styles/accents.css';
+@import './styles/motion.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -8,14 +10,114 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-surface: rgb(var(--c-surface));
+  --color-brand-50: rgb(var(--c-brand-50));
+  --color-brand-100: rgb(var(--c-brand-100));
+  --color-brand-500: rgb(var(--c-brand-500));
+  --color-brand-600: rgb(var(--c-brand-600));
+  --color-brand-700: rgb(var(--c-brand-700));
+  --color-on-brand: var(--on-brand);
   --color-navy: #14244a;
   --color-gold: #d4a63a;
   --color-saffron: #e8751a;
-  --font-sans: system-ui, 'Segoe UI', 'Noto Sans Tamil', 'Nirmala UI', sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, 'Noto Sans Tamil', 'Nirmala UI', sans-serif;
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.15rem;
+  --shadow-card: 0 1px 2px rgb(var(--shadow) / .05), 0 4px 16px -4px rgb(var(--shadow) / .08);
+  --shadow-pop: 0 12px 40px -8px rgb(var(--shadow) / .25);
 }
 
-:root { --bg: #f7f6f2; --card: #ffffff; --fg: #1e293b; --muted: #5b6678; --line: #e2e0d8; }
-.dark { --bg: #0c1224; --card: #141c33; --fg: #e8ebf3; --muted: #9ca7bd; --line: #28324f; color-scheme: dark; }
+/* Default theme: the temple colours (navy, gold, saffron). Unlayered so it wins over nothing but other accents. */
+:root {
+  color-scheme: light;
+  --shadow: 15 23 42;
+  --bg: #f7f6f2; --card: #ffffff; --c-surface: 255 255 255; --fg: #1e293b; --muted: #5b6678; --line: #e2e0d8;
+  --c-brand-50: 240 242 249; --c-brand-100: 224 229 242; --c-brand-500: 212 166 58; --c-brand-600: 20 36 74; --c-brand-700: 20 36 74;
+  --c-red-500: 239 68 68; --c-red-600: 220 38 38;
+  --brand-grad: linear-gradient(135deg, #24417a, #14244a); --on-brand: #ffffff;
+  --side-bg: #14244a; --side-fg: rgb(255 255 255 / .82); --side-strong: #ffffff; --side-muted: rgb(255 255 255 / .5);
+  --side-line: rgb(255 255 255 / .1); --side-hover: rgb(255 255 255 / .09);
+  --side-grad: linear-gradient(135deg, #e4ba55, #d4a63a); --side-on: #14244a;
+}
+.dark {
+  color-scheme: dark;
+  --shadow: 0 0 0;
+  --bg: #0c1224; --card: #141c33; --c-surface: 20 28 51; --fg: #e8ebf3; --muted: #9ca7bd; --line: #28324f;
+  --c-brand-50: 44 40 36; --c-brand-100: 66 56 36; --c-brand-500: 212 166 58; --c-brand-600: 212 166 58; --c-brand-700: 232 196 106;
+  --brand-grad: linear-gradient(135deg, #e4ba55, #d4a63a); --on-brand: #14244a;
+}
 
-body { @apply bg-bg text-fg antialiased; }
-:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 2px; }
+/* The other accent themes use TradeOne's neutrals, a light sidebar in light mode and white text on the accent. */
+:root[data-accent]:not([data-accent='temple']) {
+  --bg: #f4f6fb; --card: #ffffff; --c-surface: 255 255 255; --fg: #1e293b; --muted: #64748b; --line: #e2e8f0;
+  --on-brand: #ffffff;
+  --side-bg: #ffffff; --side-fg: #475569; --side-strong: #0f172a; --side-muted: #94a3b8;
+  --side-line: #e2e8f0; --side-hover: rgb(var(--c-brand-50));
+  --side-grad: var(--brand-grad); --side-on: #ffffff;
+}
+.dark[data-accent]:not([data-accent='temple']) {
+  --bg: #090d1a; --card: #11172a; --c-surface: 17 23 42; --fg: #e2e8f1; --muted: #94a0b8; --line: #2a3654;
+  --side-bg: #090d22; --side-fg: #c7d0e2; --side-strong: #ffffff; --side-muted: #7581a3;
+  --side-line: rgb(255 255 255 / .1); --side-hover: rgb(255 255 255 / .09);
+}
+
+@layer base {
+  html { @apply antialiased; }
+  body { @apply bg-bg font-sans text-fg transition-colors duration-200; }
+  :focus-visible { outline: 2px solid rgb(var(--c-brand-500)); outline-offset: 2px; }
+  ::selection { background: rgb(var(--c-brand-500) / .3); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+}
+
+@layer components {
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* Every table gets the same tinted header and row hover. */
+  thead { background: linear-gradient(90deg, rgb(var(--c-brand-50)), rgb(var(--c-brand-100) / .6)); border-bottom: 1px solid rgb(var(--c-brand-500) / .25); }
+  thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--c-brand-700)); white-space: nowrap; }
+  tbody tr { transition: background-color 150ms ease; }
+  tbody tr:hover { background: rgb(var(--c-brand-50) / .45); }
+
+  input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  input:not([type='checkbox'], [type='radio']):focus, select:focus, textarea:focus {
+    outline: none; border-color: rgb(var(--c-brand-500)); box-shadow: 0 0 0 3px rgb(var(--c-brand-500) / .18);
+  }
+}
+
+table th, table td { padding: .7rem 1rem; }
+
+/* Tamil script breaks apart when letters are spaced out. */
+:lang(ta) * { letter-spacing: normal !important; }
+
+/* Page, dialog and menu entrance. */
+@keyframes nx-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes nx-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+/* "backwards", not "both": a held transform would trap the dialogs inside the page. */
+.nx-rise { animation: nx-rise .35s cubic-bezier(.22, 1, .36, 1) backwards; }
+.nx-pop { animation: nx-pop .22s cubic-bezier(.22, 1, .36, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ===== Phones ===== */
+@media (max-width: 639px) {
+  /* iOS zooms into any field with text under 16px. */
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* ===== Tables too wide for their space: each row becomes a card (useResponsiveTables) ===== */
+table.as-cards { display: block; width: 100%; min-width: 0; }
+table.as-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+table.as-cards tbody, table.as-cards tfoot { display: block; }
+table.as-cards tr { display: block; padding: .5rem 0; border-top: 1px solid var(--line); }
+table.as-cards tbody tr:first-child { border-top: 0; }
+table.as-cards td, table.as-cards th { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; column-gap: .5rem; padding: .25rem 1rem; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+table.as-cards td::before, table.as-cards th::before { content: attr(data-label); flex: none; max-width: 45%; margin-right: auto; padding-right: .5rem; text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); }
+table.as-cards td:empty, table.as-cards td:has(> div:only-child:empty) { display: none; }
+table.as-cards td > input { max-width: 60%; }
+table.as-cards td > div { justify-content: flex-end; }
+@media (min-width: 640px) {
+  table.as-cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+}

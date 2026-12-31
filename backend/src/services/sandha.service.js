@@ -4,6 +4,7 @@ import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { sum, today, ZERO } from '../utils/money.js';
 import { issueReceipt, ownOnly } from './receipt.service.js';
 import { record } from './temple.service.js';
+import { currentAccess } from './access.service.js';
 
 /** Number of payments that have fallen due between start and `asOf`. */
 export function periodsDue({ kind, startDate, endDate }, asOf) {
@@ -17,8 +18,9 @@ export function periodsDue({ kind, startDate, endDate }, asOf) {
 }
 
 async function withDues(templeId, rows) {
-  const members = await prisma.member.findMany({ where: { id: { in: rows.map((r) => r.memberId).filter(Boolean) }, templeId }, select: { id: true, name: true, memberCode: true } });
-  const families = await prisma.family.findMany({ where: { id: { in: rows.map((r) => r.familyId).filter(Boolean) }, templeId }, select: { id: true, name: true, familyCode: true } });
+  const members = await prisma.member.findMany({ where: { id: { in: rows.map((r) => r.memberId).filter(Boolean) }, templeId }, select: { id: true, name: true, memberCode: true, phone: true } });
+  const families = await prisma.family.findMany({ where: { id: { in: rows.map((r) => r.familyId).filter(Boolean) }, templeId }, select: { id: true, name: true, familyCode: true, phone: true } });
+  const collectors = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.collectorId).filter(Boolean) } }, select: { id: true, fullName: true } });
   const paid = await prisma.sandhaCollection.findMany({
     where: { templeId, subscriptionId: { in: rows.map((r) => r.id) }, receipt: { status: 'ISSUED' } },
     select: { subscriptionId: true, receipt: { select: { amount: true } } },
@@ -28,7 +30,7 @@ async function withDues(templeId, rows) {
     const payer = r.memberId ? members.find((m) => m.id === r.memberId) : families.find((f) => f.id === r.familyId);
     const totalPaid = sum(paid.filter((p) => p.subscriptionId === r.id).map((p) => p.receipt.amount));
     const due = r.amount.times(periodsDue(view, today())).minus(totalPaid);
-    return { ...view, payerName: payer?.name, payerCode: payer?.memberCode ?? payer?.familyCode, paid: totalPaid, due: due.isNegative() ? ZERO : due, advance: due.isNegative() ? due.negated() : ZERO };
+    return { ...view, payerName: payer?.name, payerCode: payer?.memberCode ?? payer?.familyCode, payerPhone: payer?.phone ?? null, collectorName: collectors.find((c) => c.id === r.collectorId)?.fullName ?? null, paid: totalPaid, due: due.isNegative() ? ZERO : due, advance: due.isNegative() ? due.negated() : ZERO };
   });
 }
 
@@ -38,9 +40,26 @@ export async function listSubscriptions(req, { pendingOnly, memberId }) {
   return pendingOnly ? all.filter((s) => !s.due.isZero()) : all;
 }
 
-export function createSubscription(req) {
+/** People who can be asked to follow up on a plan: active users whose role at this temple can collect money. */
+export async function listPlanCollectors(templeId) {
+  const users = await prisma.user.findMany({
+    where: { isActive: true, templeAccess: { some: { templeId, ...currentAccess(), role: { permissions: { some: { permission: { code: 'collection:create' } } } } } } },
+    select: { id: true, fullName: true },
+    orderBy: { fullName: 'asc' },
+  });
+  return users;
+}
+
+async function assertCollector(templeId, collectorId) {
+  if (collectorId && !(await listPlanCollectors(templeId)).some((u) => u.id === collectorId)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Choose a user of this temple', [{ field: 'collectorId', message: 'Not a user of this temple' }]);
+  }
+}
+
+export async function createSubscription(req) {
   const { memberId, familyId, startDate, endDate, ...rest } = req.body;
   const templeId = req.temple.id;
+  await assertCollector(templeId, req.body.collectorId);
   return prisma.$transaction(async (tx) => {
     const payer = memberId ? await tx.member.findFirst({ where: { id: memberId, templeId } }) : await tx.family.findFirst({ where: { id: familyId, templeId } });
     if (!payer) throw notFoundError(memberId ? 'Member' : 'Family');
@@ -53,16 +72,25 @@ export function createSubscription(req) {
 }
 
 /** Amount and start date are fixed, so past dues never change. End a plan and start another. */
-export function updateSubscription(req, id) {
+export async function updateSubscription(req, id) {
+  await assertCollector(req.temple.id, req.body.collectorId);
   return prisma.$transaction(async (tx) => {
     const before = await tx.subscription.findFirst({ where: { id, templeId: req.temple.id } });
     if (!before) throw notFoundError('Subscription');
-    const { name, isActive, endDate } = req.body;
+    const { name, isActive, endDate, collectorId, collectionDay, remarks } = req.body;
     let end = endDate === undefined ? undefined : toDate(endDate);
-    if (isActive === false && !before.endDate && !end) end = toDate(today());
-    if (isActive === true && endDate === undefined) end = null;
+    // Stopping ends the dues today, even if a later end date had been planned.
+    if (isActive === false && !end && (!before.endDate || before.endDate > toDate(today()))) end = toDate(today());
+    if (isActive === true && endDate === undefined && before.endDate) {
+      // Resuming must not bill the months the plan was stopped.
+      const view = { kind: before.kind, startDate: fromDate(before.startDate), endDate: fromDate(before.endDate) };
+      if (periodsDue(view, today()) < periodsDue({ ...view, endDate: null }, today())) {
+        throw new AppError(409, 'CONFLICT', 'Instalments were missed while this plan was stopped. Add a new plan instead');
+      }
+      end = null;
+    }
     if (end && end < before.startDate) throw new AppError(400, 'VALIDATION_ERROR', 'End date is before start date', [{ field: 'endDate', message: 'End date is before start date' }]);
-    const after = await tx.subscription.update({ where: { id }, data: { name, isActive, endDate: end } });
+    const after = await tx.subscription.update({ where: { id }, data: { name, isActive, endDate: end, collectorId, collectionDay, remarks } });
     await record(tx, req, 'subscription.update', 'subscription', id, before, after);
     return after;
   });

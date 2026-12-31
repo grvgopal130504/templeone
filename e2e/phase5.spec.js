@@ -5,8 +5,8 @@ const id = `C${run()}`;
 
 test('run a two-ticket chit from scheme to settlement', async ({ page, request }) => {
   const { users, post } = await setUp(request, id, { treasurer: 'TREASURER', accountant: 'ACCOUNTANT' });
-  await post('/members', { name: 'Anbu Selvan' });
-  await post('/members', { name: 'Bala Murugan' });
+  await post('/members', { gender: 'MALE', name: 'Anbu Selvan' });
+  await post('/members', { gender: 'MALE', name: 'Bala Murugan' });
   const a = actions(page);
 
   await a.signIn(users.treasurer);

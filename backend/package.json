@@ -9,6 +9,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node --env-file=.env seeders/seed.js",
+    "mockdata": "node --env-file=.env seeders/mockdata.js",
     "db:setup": "npm run db:migrate && npm run db:seed",
     "test": "vitest run"
   },

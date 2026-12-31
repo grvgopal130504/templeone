@@ -38,7 +38,7 @@ export default function Receipts({ temple, can }) {
             <DataTable rows={rows} meta={meta} onPage={(page) => setFilter({ ...filter, page })} columns={[
               ['col.receiptNo', (r) => r.receiptNo],
               ['pay.date', (r) => formatDate(r.date)],
-              ['pay.payer', (r) => r.payerName],
+              ['pay.payer', (r) => <>{r.payerName}<span className="block text-muted">{[r.payerPhone ?? r.donation?.donorPhone, r.inNameOf && `${t('pay.inName')}: ${r.inNameOf}`, r.remarks].filter(Boolean).join(' · ')}</span></>],
               ['pay.kind', (r) => r.donation?.fund.name ?? r.sandha?.subscription?.name ?? t(`kind.${r.category}`)],
               ['pay.amount', (r) => formatINR(r.amount)],
               ['pay.method', (r) => t(`method.${r.method}`)],

@@ -43,13 +43,13 @@ beforeAll(async () => {
   const role = await prisma.role.findUnique({ where: { code: 'SUPER_ADMIN' } });
   await prisma.user.create({ data: { email: 'root@p7.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } } });
   await signIn('root', 'root@p7.local');
-  const org = (await call('root', 'post', '/organisations', { name: 'Org P7' })).body.data;
-  temple = (await call('root', 'post', '/temples', { organisationId: org.id, code: 'ACC', name: 'Accounts Temple' })).body.data;
+  const org = (await call('root', 'post', '/organisations', { name: 'Org P7', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  temple = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: 'ACC', name: 'Accounts Temple' })).body.data;
   for (const [who, code] of [['treasurer', 'TREASURER'], ['accountant', 'ACCOUNTANT'], ['trustee', 'TRUSTEE'], ['auditor', 'AUDITOR']]) {
     expect((await post('root', '/users', { email: `${who}@p7.local`, role: code, fullName: who, password: PASSWORD })).status).toBe(201);
     await signIn(who, `${who}@p7.local`);
   }
-  bank = await ok(post('root', '/bank-accounts', { bankName: 'Indian Bank', accountName: 'T', accountNumber: '123123123123', ifsc: 'IDIB000A001' }));
+  bank = await ok(post('root', '/bank-accounts', { bankName: 'Indian Bank', accountName: 'T', accountNumber: '123123123123', ifsc: 'IDIB000A001', branch: 'Town', signatories: 'Trustee and Treasurer' }));
   fund = (await ok(get('treasurer', '/funds')))[0];
   // A bank receipt creates the bank's ledger account.
   await ok(post('treasurer', '/donations', { date: DAY, amount: '1', method: 'UPI', reference: 'U1', bankAccountId: bank.id, fundId: fund.id, anonymous: true, idempotencyKey: randomUUID() }));

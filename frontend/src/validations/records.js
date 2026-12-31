@@ -21,8 +21,37 @@ const contact = {
   email,
 };
 
-export const organisationSchema = z.object({ name: required });
-export const templeSchema = z.object({ name: required, nameTa: any, fyStartMonth: z.coerce.number(), ...contact });
+export const organisationSchema = z.object({
+  ...contact,
+  name: required,
+  nameTa: any,
+  type: required,
+  registrationNumber: any,
+  registrationDate: pastDate,
+  pan: optionalMatch(/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/, 'validation.pan'),
+  taxExemptionNumber: any,
+  contactPerson: required,
+  phone: required.pipe(contact.phone),
+  city: required,
+  district: required,
+  state: required,
+});
+export const templeSchema = z.object({
+  ...contact,
+  name: required,
+  nameTa: any,
+  fyStartMonth: z.coerce.number(),
+  category: required,
+  mainDeity: required,
+  hrceNumber: any,
+  establishedYear: z.coerce.string().trim().refine((v) => v === '' || (/^[0-9]{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= new Date().getFullYear()), 'validation.year'),
+  contactPerson: required,
+  darshanHours: any,
+  phone: required.pipe(contact.phone),
+  city: required,
+  district: required,
+  state: required,
+});
 export const templeCreateSchema = templeSchema.extend({
   organisationId: required,
   code: any.regex(/^[A-Za-z0-9]{2,8}$/, 'validation.code'),
@@ -30,23 +59,38 @@ export const templeCreateSchema = templeSchema.extend({
 export const bankSchema = z.object({
   isChit: z.boolean().optional(),
   bankName: required,
-  branch: any,
+  branch: required,
+  accountType: required,
+  signatories: required,
+  openedOn: pastDate,
+  upiId: optionalMatch(/^[\w.-]{2,}@[A-Za-z]{2,}$/, 'validation.upi'),
   accountName: required,
   accountNumber: any.regex(/^[0-9]{6,20}$/, 'validation.account'),
   ifsc: any.regex(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, 'validation.ifsc'),
 });
-export const committeeSchema = z.object({ name: required, kind: required, description: any });
+export const committeeSchema = z
+  .object({ name: required, nameTa: any, kind: required, description: any, formedOn: required, termEndsOn: any, meetingFrequency: required, resolutionNumber: any })
+  .refine((v) => !v.termEndsOn || v.termEndsOn >= v.formedOn, { path: ['termEndsOn'], message: 'validation.date' });
 export const seatSchema = z
-  .object({ position: required, responsibilities: any, startDate: any, endDate: any })
-  .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'validation.date' });
+  .object({ position: required, responsibilities: any, startDate: required, endDate: any })
+  .refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'validation.date' });
 export const seatCreateSchema = z
-  .object({ memberId: required, position: required, responsibilities: any, startDate: any, endDate: any })
-  .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'validation.date' });
+  .object({ memberId: required, position: required, responsibilities: any, startDate: required, endDate: any })
+  .refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'validation.date' });
 export const memberSchema = z.object({
   name: required,
   nameTa: any,
-  gender: any,
+  gender: required,
   dateOfBirth: pastDate,
+  guardianName: any,
+  maritalStatus: any,
+  weddingDate: pastDate,
+  occupation: any,
+  alternatePhone: optionalMatch(/^\+?[0-9][0-9 -]{6,18}$/, 'validation.phone'),
+  nakshatram: any,
+  rasi: any,
+  gothram: any,
+  bloodGroup: any,
   status: required,
   joinedOn: pastDate,
   notes: any,
@@ -57,6 +101,9 @@ export const grantSchema = z.object({
   role: required,
   fullName: any,
   password: z.union([z.literal(''), password]),
+  phone: optionalMatch(/^\+?[0-9][0-9 -]{6,18}$/, 'validation.phone'),
+  validUntil: any.refine((v) => v === '' || v >= today(), 'validation.notPast'),
+  note: any,
 });
 export const userSchema = z.object({
   organisationId: required,

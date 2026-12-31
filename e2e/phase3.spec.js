@@ -12,8 +12,8 @@ async function setUp(request) {
     expect(res.ok(), path).toBeTruthy();
     return (await res.json()).data;
   };
-  const org = await post('/organisations', { name: `Money Trust ${run}` });
-  const temple = await post('/temples', { organisationId: org.id, code: `M${run}`, name: `Money Temple ${run}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்', city: 'Madurai' });
+  const org = await post('/organisations', { name: `Money Trust ${run}`, type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' });
+  const temple = await post('/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: `M${run}`, name: `Money Temple ${run}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்', city: 'Madurai' });
   const users = {};
   for (const [key, role] of [['counter', 'COMMITTEE_MEMBER'], ['admin', 'TEMPLE_ADMIN']]) {
     users[key] = `${key}-${run.toLowerCase()}@nexora.local`;
@@ -23,8 +23,8 @@ async function setUp(request) {
     const headers = { Authorization: `Bearer ${(await first.json()).data.accessToken}` };
     await request.post('/api/v1/auth/change-password', { headers, data: { currentPassword: PASSWORD, password: PASSWORD } });
   }
-  await post(`/temples/${temple.id}/bank-accounts`, { bankName: 'Indian Bank', accountName: 'Temple', accountNumber: '999988887777', ifsc: 'IDIB000A001' });
-  await post(`/temples/${temple.id}/members`, { name: 'Raja Pillai' });
+  await post(`/temples/${temple.id}/bank-accounts`, { bankName: 'Indian Bank', accountName: 'Temple', accountNumber: '999988887777', ifsc: 'IDIB000A001', branch: 'Town', signatories: 'Trustee and Treasurer' });
+  await post(`/temples/${temple.id}/members`, { name: 'Raja Pillai', gender: 'MALE' });
   return { temple, users };
 }
 

@@ -54,7 +54,7 @@ export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c)
 const e = escapeHtml;
 const dmy = (iso) => iso.split('-').reverse().join('-');
 
-export async function render(body) {
+export async function render(body, { format = 'A5', landscape = false } = {}) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${await fontFaces()}
     body{font-family:'Noto Tamil','Nirmala UI',sans-serif;font-size:12px;color:#14244a;margin:0}
     header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #d4a63a;padding-bottom:10px}
@@ -72,7 +72,7 @@ export async function render(body) {
     page.on('request', (r) => (r.url().startsWith('data:') || r.url() === 'about:blank' ? r.continue() : r.abort()));
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluateHandle('document.fonts.ready');
-    return Buffer.from(await page.pdf({ format: 'A5', printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } }));
+    return Buffer.from(await page.pdf({ format, landscape, printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } }));
   } finally {
     await page.close();
   }
@@ -110,11 +110,14 @@ export async function receiptPdf(temple, receipt) {
       ${row('Date / தேதி', dmy(fromDate(receipt.date)))}
       ${row('Received from / பெயர்', receipt.payerName)}
       ${row('Member ID / உறுப்பினர் எண்', member?.memberCode)}
+      ${row('In the name of / பெயரில்', receipt.inNameOf)}
+      ${row('PAN', receipt.donation?.donorPan)}
       ${row('Towards / வகை', receipt.donation ? [receipt.donation.fund.name, receipt.donation.fund.nameTa].filter(Boolean).join(' / ') : (receipt.sandha?.subscription?.name ?? CATEGORY[receipt.category]))}
       ${row('Amount / தொகை', formatINR(receipt.amount))}
       ${row('In words / எழுத்தில்', rupeesInWords(receipt.amount))}
       ${row('Paid by / செலுத்திய முறை', METHOD[receipt.method])}
       ${row('Reference / குறிப்பு எண்', receipt.reference)}
+      ${row('Remarks / குறிப்பு', receipt.remarks)}
       ${row('Collected by / வசூலித்தவர்', collector?.fullName)}
       ${cancelled ? row('Cancelled because / ரத்துக் காரணம்', receipt.cancelReason) : ''}
     </table>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import MemberPicker from '@/components/MemberPicker';
 import { Loaded, PageHeader } from '@/components/Page';
 import RequireTemple from '@/components/RequireTemple';
 import { Alert, Button, Card, Field } from '@/components/ui';
@@ -46,7 +47,7 @@ function Result({ base, reportKey, params }) {
   );
 }
 
-const needs = { accountId: 'acc.account', bankAccountId: 'pay.bank', memberId: 'member.name' };
+const needs = { accountId: 'acc.account', bankAccountId: 'pay.bank', memberId: 'member.name', festivalId: 'fest.festival' };
 
 function Screen({ temple }) {
   const { t, lang } = usePreferences();
@@ -58,12 +59,13 @@ function Screen({ temple }) {
   const wants = (p) => report?.params.includes(p);
   const accounts = useFetch(wants('accountId') ? `${base}/accounts` : null);
   const banks = useFetch(wants('bankAccountId') ? `${base}/bank-accounts` : null);
-  const members = useFetch(wants('memberId') ? `${base}/members` : null, { pageSize: 100 });
+  const festivals = useFetch(wants('festivalId') ? `${base}/festivals` : null);
+  const [member, setMember] = useState(null);
   const set = (name) => (e) => setValues({ ...values, [name]: e.target.value });
   const choices = {
     accountId: (accounts.data ?? []).map((a) => [a.id, (lang === 'ta' && a.nameTa) || a.name]),
     bankAccountId: (banks.data ?? []).filter((b) => !b.isChit).map((b) => [b.id, `${b.bankName} ${b.accountNumber}`]),
-    memberId: (members.data ?? []).map((m) => [m.id, `${m.memberNo} ${m.name}`]),
+    festivalId: (festivals.data ?? []).map((f) => [f.id, f.name]),
   };
   const params = Object.fromEntries((report?.params ?? []).map((p) => [p, values[p] || undefined]));
   const [failed, setFailed] = useState(null);
@@ -79,7 +81,13 @@ function Screen({ temple }) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label={t('rep.report')} value={key} onChange={(e) => setKey(e.target.value)}
               options={[['', t('common.select')], ...reports.map((r) => [r.key, lang === 'ta' ? r.titleTa : r.title])]} />
-            {Object.entries(needs).map(([p, label]) => wants(p) && (
+            {wants('memberId') && (
+              <div>
+                <MemberPicker templeId={temple.id} label="member.choose" onPick={(m) => { setMember(m); setValues({ ...values, memberId: m.id }); }} />
+                {member && <p className="text-sm">{member.name} ({member.memberCode})</p>}
+              </div>
+            )}
+            {Object.entries(needs).map(([p, label]) => p !== 'memberId' && wants(p) && (
               <Field key={p} label={t(label)} value={values[p] ?? ''} onChange={set(p)} options={[['', t('common.select')], ...choices[p]]} />
             ))}
             {wants('from') && <Field label={t('rep.from')} type="date" value={values.from ?? ''} onChange={set('from')} />}

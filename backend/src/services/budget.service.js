@@ -15,7 +15,8 @@ async function actuals(templeId, year) {
     prisma.account.findMany({ where: { templeId, systemKey: { startsWith: 'EXP:' } }, select: { id: true, systemKey: true } }),
     prisma.journalEntryLine.groupBy({
       by: ['accountId'],
-      where: { templeId, entry: { date: { gte: year.startDate, lte: year.endDate } } },
+      // Year-end closing empties the expense accounts, so it is not spending.
+      where: { templeId, entry: { date: { gte: year.startDate, lte: year.endDate }, type: { not: 'CLOSING' } } },
       _sum: { debit: true, credit: true },
     }),
   ]);

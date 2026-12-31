@@ -8,6 +8,8 @@ const signed = z.string().trim().regex(/^-?\d{1,13}(\.\d{1,2})?$/, 'Enter an amo
 export const accountSchema = z.strictObject({
   code: text(10), name: text(120), nameTa: optional(z.string().trim().max(120)), type: z.enum(['ASSET', 'LIABILITY', 'INCOME', 'EXPENSE', 'EQUITY']),
 });
+// Code and type are fixed: posted entries depend on them.
+export const accountUpdateSchema = z.strictObject({ name: text(120), nameTa: optional(z.string().trim().max(120)) });
 export const voucherSchema = z.strictObject({
   type: z.enum(['RECEIPT', 'PAYMENT', 'CONTRA', 'JOURNAL', 'OPENING']),
   date: businessDate,

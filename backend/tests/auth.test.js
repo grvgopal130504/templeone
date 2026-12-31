@@ -177,6 +177,12 @@ describe('permissions, audit and health', () => {
     expect(inDb).toEqual(inSchema);
   });
 
+  it('welcomes a visitor at the bare backend address', async () => {
+    const res = await request(app).get('/');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Welcome');
+  });
+
   it('health check and unknown route', async () => {
     expect((await request(app).get(api('/health'))).body.data.status).toBe('ok');
     expect((await request(app).get(api('/nope'))).body.error.code).toBe('NOT_FOUND');

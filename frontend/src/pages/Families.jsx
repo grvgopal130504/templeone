@@ -9,22 +9,28 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
 
+const DETAILS = [
+  ['nameTa', 'temple.nameTa'], ['kulaDeivam', 'family.kulaDeivam'], ['gothram', 'member.gothram'], ['nativePlace', 'family.native'],
+  ['phone', 'field.phone', 'tel'], ['city', 'field.city'], ['address', 'field.address'],
+];
+
 function FamilyForm({ templeId, family, onSaved, onCancel }) {
   const { t } = usePreferences();
   const [name, setName] = useState(family.name ?? '');
-  const [address, setAddress] = useState(family.address ?? '');
+  const [more, setMore] = useState(() => Object.fromEntries(DETAILS.map(([key]) => [key, family[key] ?? ''])));
   const [head, setHead] = useState(family.headMemberId ?? '');
   const [people, setPeople] = useState(family.members ?? []);
   const [error, setError] = useState(null);
   const [invalid, setInvalid] = useState(false);
+  const badPhone = more.phone.trim() !== '' && !/^\+?[0-9][0-9 -]{6,18}$/.test(more.phone.trim());
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return setInvalid(true);
+    if (!name.trim() || !head || badPhone) return setInvalid(true);
     const body = {
       name,
-      address,
-      headMemberId: head || null,
+      ...more,
+      headMemberId: head,
       members: people.map((p) => ({ memberId: p.memberId, relationship: p.relationship ?? '' })),
     };
     const base = `/temples/${templeId}/families`;
@@ -41,8 +47,13 @@ function FamilyForm({ templeId, family, onSaved, onCancel }) {
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
       {error && <Alert>{error}</Alert>}
-      <Field label={t('family.name')} value={name} onChange={(e) => setName(e.target.value)} error={invalid && !name.trim() && t('validation.required')} />
-      <Field label={t('field.address')} value={address} onChange={(e) => setAddress(e.target.value)} />
+      <Field label={t('family.name')} required value={name} onChange={(e) => setName(e.target.value)} error={invalid && !name.trim() && t('validation.required')} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {DETAILS.map(([key, label, type]) => (
+          <Field key={key} label={t(label)} type={type} value={more[key]} onChange={(e) => setMore({ ...more, [key]: e.target.value })}
+            className={key === 'address' ? 'sm:col-span-2' : undefined} error={key === 'phone' && invalid && badPhone && t('validation.phone')} />
+        ))}
+      </div>
       <MemberPicker templeId={templeId} label="family.addMember" exclude={people.map((p) => p.memberId)}
         onPick={(m) => setPeople([...people, { memberId: m.id, name: m.name, memberCode: m.memberCode, relationship: '' }])} />
       <ul className="space-y-2">
@@ -57,7 +68,7 @@ function FamilyForm({ templeId, family, onSaved, onCancel }) {
           </li>
         ))}
       </ul>
-      <Field label={t('family.head')} value={head} onChange={(e) => setHead(e.target.value)} options={[['', t('common.none')], ...people.map((p) => [p.memberId, p.name])]} />
+      <Field label={t('family.head')} required error={invalid && !head && t('validation.required')} value={head} onChange={(e) => setHead(e.target.value)} options={[['', t('common.none')], ...people.map((p) => [p.memberId, p.name])]} />
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button type="submit">{t('common.save')}</Button>
@@ -92,7 +103,8 @@ function List({ temple, manage }) {
         {(rows, meta) => (
           <DataTable rows={rows} meta={meta} onPage={(page) => setFilter({ ...filter, page })} columns={[
             ['family.id', (r) => r.familyCode],
-            ['family.name', (r) => <>{r.name}<span className="block text-muted">{r.address}</span></>],
+            ['family.name', (r) => <>{r.name}{r.nameTa && ` · ${r.nameTa}`}<span className="block text-muted">{[r.address, r.city, r.phone].filter(Boolean).join(' · ')}</span></>],
+            ['family.kulaDeivam', (r) => <>{r.kulaDeivam || '—'}<span className="block text-muted">{[r.gothram, r.nativePlace].filter(Boolean).join(' · ')}</span></>],
             ['family.members', (r) => r.members.map((m) => (
               <span key={m.memberId} className="block">{m.name}{m.isHead ? ` · ${t('family.head')}` : m.relationship ? ` · ${m.relationship}` : ''}</span>
             ))],

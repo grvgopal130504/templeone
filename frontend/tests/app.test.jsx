@@ -17,6 +17,10 @@ describe('login screen', () => {
   it('validates before calling the server, then submits', async () => {
     const user = userEvent.setup();
     renderLogin();
+    expect(screen.getByLabelText('Email')).toHaveValue('admin@nexora.com');
+    expect(screen.getByLabelText('Password')).toHaveValue('Admin@123');
+    await user.clear(screen.getByLabelText('Email'));
+    await user.clear(screen.getByLabelText('Password'));
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
     expect(login).not.toHaveBeenCalled();

@@ -55,7 +55,7 @@ function Sheet({ view, editing, onSave, onCancel }) {
                     {editing ? (
                       <input aria-label={`${t('exp.budget')} ${name}`} inputMode="decimal" value={values[l.categoryId] ?? ''}
                         onChange={(e) => setValues({ ...values, [l.categoryId]: e.target.value })}
-                        className="h-9 w-32 rounded-md border border-line bg-card px-2 text-right" />
+                        className="h-9 w-32 rounded-xl border border-line bg-card px-2 text-right" />
                     ) : formatINR(l.budgeted)}
                   </td>
                   {figures(l)}

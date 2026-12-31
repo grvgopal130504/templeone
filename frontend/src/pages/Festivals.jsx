@@ -106,6 +106,7 @@ function Screen({ temple, can }) {
         <FormDialog title="fest.add" onClose={() => setAdding(false)} schema={festivalSchema} values={{ startDate: todayIST(), endDate: todayIST() }}
           onSubmit={async (values) => {
             const { data } = await api.post(`/temples/${temple.id}/festivals`, values);
+            setAdding(false);
             navigate(`/festivals/${data.data.id}`);
           }}
           fields={[

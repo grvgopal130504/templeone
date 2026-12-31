@@ -34,7 +34,7 @@ export default function RecordForm({ fields, schema, values, onSubmit, onCancel,
       {failure && <Alert>{t(failure)}</Alert>}
       {children}
       <div className="grid gap-3 sm:grid-cols-2">
-        {fields.filter((f) => !f.showIf || f.showIf(current)).map(({ name, label, type, options, multiline, wide }) =>
+        {fields.filter((f) => !f.showIf || f.showIf(current)).map(({ name, label, type, options, multiline, wide, required }) =>
           type === 'checkbox' ? (
             <label key={name} className="flex items-center gap-2 text-sm sm:col-span-2">
               <input type="checkbox" {...register(name)} /> {t(label)}
@@ -43,6 +43,7 @@ export default function RecordForm({ fields, schema, values, onSubmit, onCancel,
             <Field
               key={name}
               label={t(label)}
+              required={required}
               type={type}
               options={options}
               multiline={multiline}

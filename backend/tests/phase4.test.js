@@ -45,14 +45,14 @@ beforeAll(async () => {
   const role = await prisma.role.findUnique({ where: { code: 'SUPER_ADMIN' } });
   await prisma.user.create({ data: { email: 'root@p4.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } } });
   await signIn('root', 'root@p4.local');
-  const org = (await call('root', 'post', '/organisations', { name: 'Org P4' })).body.data;
-  temple = (await call('root', 'post', '/temples', { organisationId: org.id, code: 'EEE', name: 'Expense Temple', nameTa: 'செலவு ஆலயம்' })).body.data;
-  other = (await call('root', 'post', '/temples', { organisationId: org.id, code: 'FFF', name: 'Other Temple' })).body.data;
+  const org = (await call('root', 'post', '/organisations', { name: 'Org P4', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  temple = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: 'EEE', name: 'Expense Temple', nameTa: 'செலவு ஆலயம்' })).body.data;
+  other = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: 'FFF', name: 'Other Temple' })).body.data;
   for (const [who, code] of [['admin', 'TEMPLE_ADMIN'], ['treasurer', 'TREASURER'], ['accountant', 'ACCOUNTANT'], ['trustee', 'TRUSTEE'], ['committee', 'COMMITTEE_MEMBER'], ['auditor', 'AUDITOR'], ['agent', 'COLLECTION_AGENT']]) {
     expect((await post('root', '/users', { email: `${who}@p4.local`, role: code, fullName: who, password: PASSWORD })).status).toBe(201);
     await signIn(who, `${who}@p4.local`);
   }
-  bank = (await post('admin', '/bank-accounts', { bankName: 'Indian Bank', accountName: 'Temple', accountNumber: '111122223333', ifsc: 'IDIB000A001' })).body.data;
+  bank = (await post('admin', '/bank-accounts', { bankName: 'Indian Bank', accountName: 'Temple', accountNumber: '111122223333', ifsc: 'IDIB000A001', branch: 'Town', signatories: 'Trustee and Treasurer' })).body.data;
   vendor = (await post('accountant', '/vendors', { name: 'Murugan Electricals' })).body.data;
   const categories = (await get('accountant', '/expense-categories')).body.data;
   pooja = categories.find((c) => c.name === 'Pooja');

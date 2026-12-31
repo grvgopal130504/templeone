@@ -3,7 +3,7 @@ import { AppError } from '../utils/http.js';
 import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { sum, today, ZERO } from '../utils/money.js';
 import { MORE_REPORTS } from './report.more.js';
-import { yearFor } from './posting.service.js';
+import { yearFor , ensureLedgers } from './posting.service.js';
 
 // Every report is { columns, rows, totals }, so the screen and the exports are written once.
 
@@ -59,6 +59,7 @@ export async function ledger(temple, account, from, to) {
 }
 
 async function accountBy(temple, where) {
+  await ensureLedgers(prisma, temple.id);
   const account = await prisma.account.findFirst({ where: { templeId: temple.id, ...where } });
   if (!account) throw notFoundError('Account');
   return account;
@@ -67,6 +68,22 @@ async function accountBy(temple, where) {
 const need = (value, field) => {
   if (!value) throw new AppError(400, 'VALIDATION_ERROR', `Choose ${field}`, [{ field, message: 'Required' }]);
   return value;
+};
+
+/** Every entry line of the income or the expense accounts, one section after another. */
+const typeLedger = (type) => async (temple, { to = today(), from = yearStart(temple, to) }) => {
+  const lines = await prisma.journalEntryLine.findMany({
+    where: { templeId: temple.id, account: { type, book: 'TEMPLE' }, entry: { date: { gte: toDate(from), lte: toDate(to) }, type: { not: 'CLOSING' } } },
+    include: { account: { select: { code: true, name: true } }, entry: { select: { date: true, entryNo: true, narration: true } } },
+    orderBy: [{ account: { code: 'asc' } }, { entry: { date: 'asc' } }],
+    take: 10000,
+  });
+  const rows = lines.map((l) => ({ account: l.account.name, date: fromDate(l.entry.date), entryNo: l.entry.entryNo, narration: l.entry.narration, debit: l.debit, credit: l.credit }));
+  return {
+    columns: [ACCOUNT, col('date', 'Date', 'தேதி'), col('entryNo', 'Entry', 'பதிவு'), col('narration', 'Details', 'விவரம்'), DEBIT, CREDIT],
+    rows,
+    totals: total(rows, ['debit', 'credit']),
+  };
 };
 
 export async function trialBalance(temple, { to = today(), book = 'TEMPLE' }) {
@@ -122,6 +139,8 @@ export async function balanceSheet(temple, { to = today() }) {
 /** key → who may see it, its title, the filters it takes and how to build it. */
 export const REPORTS = {
   ...MORE_REPORTS,
+  'income-ledger': { permission: 'account:read', title: ['Income ledger', 'வருமானப் பேரேடு'], params: ['from', 'to'], run: typeLedger('INCOME') },
+  'expense-ledger': { permission: 'account:read', title: ['Expense ledger', 'செலவுப் பேரேடு'], params: ['from', 'to'], run: typeLedger('EXPENSE') },
   'trial-balance': { permission: 'account:read', title: ['Trial balance', 'இருப்பாய்வு'], params: ['to'], run: trialBalance },
   'income-expenditure': { permission: 'account:read', title: ['Income and expenditure', 'வருமானச் செலவுக் கணக்கு'], params: ['from', 'to'], run: incomeExpenditure },
   'balance-sheet': { permission: 'account:read', title: ['Balance sheet', 'ஐந்தொகை'], params: ['to'], run: balanceSheet },

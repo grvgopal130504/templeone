@@ -8,3 +8,4 @@ export const accountSchema = z.object({ code: required, name: required, nameTa: 
 export const cashSchema = z.object({ date: required, counted: money(/^\d{1,13}(\.\d{1,2})?$/), note: any });
 export const statementSchema = z.object({ statementBalance: money(/^-?\d{1,13}(\.\d{1,2})?$/) });
 export const reasonSchema = z.object({ reason: required });
+export const accountEditSchema = accountSchema.pick({ name: true, nameTa: true });

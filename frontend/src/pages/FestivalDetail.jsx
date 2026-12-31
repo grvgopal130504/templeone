@@ -10,7 +10,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
 import { formatDate, formatINR } from '@/utils/format';
-import { reasonSchema, sponsorSchema, volunteerSchema } from '@/validations/festivals';
+import { festivalSchema, reasonSchema, sponsorSchema, volunteerSchema } from '@/validations/festivals';
 
 function Budget({ base, festival, manage, onSaved }) {
   const { t, lang } = usePreferences();
@@ -41,7 +41,7 @@ function Budget({ base, festival, manage, onSaved }) {
         ['exp.category', (l) => (lang === 'ta' && l.nameTa) || l.name],
         ['exp.budget', (l) => (values
           ? <input aria-label={`${t('exp.budget')} ${l.name}`} inputMode="decimal" value={values[l.categoryId] ?? ''} onChange={(e) => setValues({ ...values, [l.categoryId]: e.target.value })}
-              className="h-9 w-32 rounded-md border border-line bg-card px-2 text-right" />
+              className="h-9 w-32 rounded-xl border border-line bg-card px-2 text-right" />
           : formatINR(l.budgeted))],
         ['budget.actual', (l) => formatINR(l.actual)],
       ]} />
@@ -83,6 +83,7 @@ function Detail({ temple, can }) {
               <Link to="/festivals" className="inline-flex h-10 items-center px-2 text-sm underline">{t('nav.festivals')}</Link>
               {open && can('festival:settle') && <Button onClick={() => setDialog({ settle: true })}>{t('fest.settle')}</Button>}
               {f.status === 'SETTLED' && can('festival:settle') && <Button variant="outline" onClick={() => setDialog({ reason: 'reopen', title: 'fest.reopen' })}>{t('fest.reopen')}</Button>}
+              {manage && <Button variant="outline" onClick={() => setDialog({ edit: true })}>{t('common.edit')}</Button>}
               {manage && <Button variant="ghost" onClick={() => setDialog({ reason: 'cancel', title: 'fest.cancel' })}>{t('fest.cancel')}</Button>}
             </PageHeader>
             {error && <Alert>{t(error)}</Alert>}
@@ -92,6 +93,12 @@ function Detail({ temple, can }) {
                 <Card key={label}><p className="text-sm text-muted">{t(label)}</p><p className="text-xl font-semibold">{formatINR(value)}</p></Card>
               ))}
             </div>
+            {dialog?.edit && (
+              <FormDialog title="fest.edit" onClose={() => setDialog(null)} schema={festivalSchema}
+                values={{ name: f.name, nameTa: f.nameTa ?? '', startDate: f.startDate, endDate: f.endDate, notes: f.notes ?? '' }}
+                fields={[{ name: 'name', label: 'fest.festival' }, { name: 'nameTa', label: 'temple.nameTa' }, { name: 'startDate', label: 'plan.start', type: 'date' }, { name: 'endDate', label: 'plan.end', type: 'date' }, { name: 'notes', label: 'fest.notes', wide: true }]}
+                onSubmit={async (values) => { await api.patch(base, values); done(); }} />
+            )}
             <Budget base={base} festival={f} manage={manage} onSaved={state.reload} />
             {people('fest.sponsors', 'fest.addSponsor', f.sponsors, 'sponsors', [
               ['member.name', (s) => s.name],

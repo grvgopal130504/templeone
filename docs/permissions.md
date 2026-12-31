@@ -89,3 +89,7 @@ Generated from `backend/src/constants/permissions.js` on 29-12-2026.
 - A deactivated temple is read-only, except for reactivating it and managing access.
 - **Member** has no access to member records. Own-record screens are not built yet.
 
+
+## Temple access with an end date
+
+Access to a temple may carry a last day (India time). After it the role grants nothing; giving the same role again renews it.

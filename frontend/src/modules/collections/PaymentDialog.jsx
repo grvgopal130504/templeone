@@ -59,32 +59,36 @@ export default function PaymentDialog({ templeId, kind, plan, onClose, onIssued 
         ? []
         : [
             { name: 'kind', label: 'pay.kind', options: ['VOLUNTARY', 'FESTIVAL', 'MONTHLY', 'YEARLY'].map((k) => [k, t(`kind.${k}`)]) },
-            ...(member ? [] : [{ name: 'payerName', label: 'pay.payer' }]),
+            ...(member ? [] : [{ name: 'payerName', label: 'pay.payer', required: true }, { name: 'payerPhone', label: 'field.phone', type: 'tel' }]),
           ]
       : [
-          { name: 'fundId', label: 'pay.fund', options: funds.map((f) => [f.id, lang === 'ta' && f.nameTa ? f.nameTa : f.name]) },
+          { name: 'fundId', label: 'pay.fund', required: true, options: funds.map((f) => [f.id, lang === 'ta' && f.nameTa ? f.nameTa : f.name]) },
           { name: 'anonymous', label: 'pay.anonymous', type: 'checkbox' },
-          ...(member ? [] : [{ name: 'donorName', label: 'pay.donor', showIf: (v) => !v.anonymous }]),
+          ...(member ? [] : [{ name: 'donorName', label: 'pay.donor', required: true, showIf: (v) => !v.anonymous }]),
           { name: 'donorPhone', label: 'field.phone', showIf: (v) => !v.anonymous },
+          { name: 'donorEmail', label: 'field.email', type: 'email', showIf: (v) => !v.anonymous },
           { name: 'donorAddress', label: 'field.address', showIf: (v) => !v.anonymous },
+          { name: 'donorPan', label: 'pay.pan', showIf: (v) => !v.anonymous },
         ]),
     ...(festivals.length ? [{ name: 'festivalId', label: 'fest.festival', options: [['', t('common.none')], ...festivals.map((f) => [f.id, f.name])] }] : []),
     ...(!sandha && allSponsors.length
       ? [{ name: 'sponsorId', label: 'fest.sponsor', options: [['', t('common.none')], ...allSponsors], showIf: (v) => sponsorsOf(v.festivalId).length > 0 }]
       : []),
-    { name: 'amount', label: 'pay.amount', type: 'text' },
-    { name: 'date', label: 'pay.date', type: 'date' },
-    { name: 'method', label: 'pay.method', options: ['CASH', 'UPI', 'BANK_TRANSFER', 'ONLINE'].map((m) => [m, t(`method.${m}`)]) },
+    { name: 'amount', label: 'pay.amount', type: 'text', required: true },
+    { name: 'date', label: 'pay.date', type: 'date', required: true },
+    { name: 'method', label: 'pay.method', required: true, options: ['CASH', 'UPI', 'BANK_TRANSFER', 'ONLINE'].map((m) => [m, t(`method.${m}`)]) },
     { name: 'bankAccountId', label: 'pay.bank', options: [['', t('common.none')], ...banks.map((b) => [b.id, b.label])], showIf: paidByBank },
-    { name: 'reference', label: 'pay.reference', showIf: paidByBank },
+    { name: 'reference', label: 'pay.reference', showIf: paidByBank, required: true },
+    { name: 'inNameOf', label: 'pay.inName', ...(!sandha && { showIf: (v) => !v.anonymous }) },
+    { name: 'remarks', label: 'pay.remarks', wide: true },
   ];
 
   const submit = async (values) => {
     const body = { ...values, idempotencyKey, memberId: member?.id ?? '' };
-    // A sponsor belongs to one festival.
-    if (!sponsorsOf(values.festivalId).some((s) => s.id === values.sponsorId)) delete body.sponsorId;
+    // The sponsor box is hidden for a festival without sponsors, so send nothing then.
+    if (!sponsorsOf(values.festivalId).length) delete body.sponsorId;
     if (sandha && plan) Object.assign(body, { subscriptionId: plan.id, memberId: '' });
-    if (values.anonymous) Object.assign(body, { memberId: '', donorName: '', donorPhone: '', donorAddress: '' });
+    if (values.anonymous) Object.assign(body, { memberId: '', donorName: '', donorPhone: '', donorAddress: '', donorEmail: '', donorPan: '', inNameOf: '' });
     const { data } = await api.post(`${base}/${sandha ? 'sandha' : 'donations'}`, body);
     setIssued(data.data);
     onIssued();

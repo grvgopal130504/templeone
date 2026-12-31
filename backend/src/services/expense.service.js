@@ -6,7 +6,7 @@ import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { Decimal, ZERO } from '../utils/money.js';
 import { removeFile, storeFile } from '../utils/files.js';
 import { budgetForCategory } from './budget.service.js';
-import { festivalLink } from './festival.link.js';
+import { festivalLink, assertNotSettled } from './festival.link.js';
 import { nextNumbers } from './member.service.js';
 import { bankLedger, categoryAccount, openYear, post, reverse, systemAccount } from './posting.service.js';
 import { record } from './temple.service.js';
@@ -59,7 +59,7 @@ const include = {
   category: { select: { name: true, nameTa: true } },
   vendor: { select: { name: true } },
 };
-const view = (e) => ({ ...e, date: fromDate(e.date), balance: ['APPROVED', 'PAID'].includes(e.status) ? e.amount.minus(e.paidAmount) : ZERO });
+const view = (e) => ({ ...e, date: fromDate(e.date), dueDate: fromDate(e.dueDate), balance: ['APPROVED', 'PAID'].includes(e.status) ? e.amount.minus(e.paidAmount) : ZERO });
 
 async function find(req, id, db = prisma) {
   const expense = await db.expense.findFirst({ where: { id, templeId: req.temple.id }, include });
@@ -72,7 +72,7 @@ export async function listExpenses(req, { q, status, categoryId, vendorId, from,
     templeId: req.temple.id,
     status, categoryId, vendorId,
     date: from || to ? { gte: toDate(from), lte: toDate(to) } : undefined,
-    OR: q ? ['refNo', 'payeeName', 'description', 'billNumber'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
+    OR: q ? ['refNo', 'payeeName', 'description', 'billNumber', 'requestedBy'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
   };
   const [rows, total, spent, owed] = await Promise.all([
     prisma.expense.findMany({ where, include, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
@@ -125,6 +125,10 @@ async function details(tx, templeId, body) {
     payeeName: vendor?.name ?? body.payeeName,
     description: body.description,
     billNumber: body.billNumber ?? null,
+    dueDate: toDate(body.dueDate ?? null),
+    priority: body.priority,
+    requestedBy: body.requestedBy ?? null,
+    remarks: body.remarks ?? null,
     amount: new Decimal(body.amount),
   };
 }
@@ -214,6 +218,7 @@ export function cancelExpense(req, id) {
       throw new AppError(403, 'FORBIDDEN', 'You do not have permission for this action');
     }
     if (approved && !expense.paidAmount.isZero()) throw wrongState('Reverse the payments first');
+    if (approved) await assertNotSettled(tx, req.temple.id, expense.festivalId);
     await transition(tx, req, id, approved ? ['APPROVED'] : ['DRAFT', 'SUBMITTED', 'REJECTED'], { status: 'CANCELLED' }, 'CANCEL', reason);
     if (approved) await reverse(tx, req.temple, expense.journalEntryId, { narration: `Cancelled ${expense.refNo}: ${reason}`, userId: req.user.id });
     return view(await find(req, id, tx));
@@ -301,6 +306,7 @@ export function reversePayment(req, id) {
   const { reason } = req.body;
   return prisma.$transaction(async (tx) => {
     const payment = await findPayment(req.temple, id, tx);
+    await assertNotSettled(tx, req.temple.id, payment.expense.festivalId);
     const { count } = await tx.payment.updateMany({
       where: { id, status: 'PAID' },
       data: { status: 'REVERSED', reverseReason: reason, reversedBy: req.user.id },

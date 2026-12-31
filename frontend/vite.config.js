@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // Override when another program already uses the default port.
 const port = Number(process.env.WEB_PORT || 5173);
-const proxy = { '/api': 'http://localhost:4000' };
+const proxy = { '/api': process.env.API_URL || 'http://localhost:4000' };
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

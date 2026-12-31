@@ -32,9 +32,9 @@ export function Modal({ title, onClose, children }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-      <Card ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className="my-auto w-full max-w-2xl space-y-4">
-        <div className="flex items-center justify-between gap-2">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-start sm:overflow-y-auto sm:p-4">
+      <Card ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className="nx-pop max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-b-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-pop sm:my-auto sm:max-h-none sm:overflow-visible sm:rounded-b-2xl sm:pb-5">
+        <div className="sticky -top-5 z-10 -mx-5 -mt-5 flex items-center justify-between gap-2 border-b border-line bg-card px-5 pt-4 pb-3 sm:static">
           <h2 id={id} className="text-lg font-semibold">{title}</h2>
           <Button variant="ghost" className="w-9 px-0" aria-label={t('common.close')} onClick={onClose}><X size={18} /></Button>
         </div>

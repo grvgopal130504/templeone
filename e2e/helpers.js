@@ -12,8 +12,8 @@ export async function setUp(request, id, roles) {
     expect(r.ok(), path).toBeTruthy();
     return (await r.json()).data;
   };
-  const org = await post('/organisations', { name: `Trust ${id}` });
-  const temple = await post('/temples', { organisationId: org.id, code: `T${id}`, name: `Temple ${id}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்' });
+  const org = await post('/organisations', { name: `Trust ${id}`, type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' });
+  const temple = await post('/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: `T${id}`, name: `Temple ${id}`, nameTa: 'அருள்மிகு சோதனைக் கோவில்' });
   const users = {};
   for (const [key, role] of Object.entries(roles)) {
     users[key] = `${key}-${id.toLowerCase()}@nexora.local`;

@@ -14,19 +14,21 @@ describe('member form', () => {
     wrap(<MemberForm onSubmit={onSubmit} />);
     await user.type(screen.getByLabelText('PIN code'), '12');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('This field is required')).toBeInTheDocument();
+    // Name and gender are both required.
+    expect(await screen.findAllByText('This field is required')).toHaveLength(2);
     expect(screen.getByText('Enter a 6-digit PIN code')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
 
     await user.clear(screen.getByLabelText('PIN code'));
     await user.type(screen.getByLabelText('Name'), 'Meena');
+    await user.selectOptions(screen.getByLabelText('Gender'), 'FEMALE');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Meena', status: 'ACTIVE', phone: '' }));
   });
 
   it('shows the server error when saving fails', async () => {
     const user = userEvent.setup();
-    wrap(<MemberForm member={{ name: 'Meena', status: 'ACTIVE' }} onSubmit={() => Promise.reject({ response: { data: { error: { code: 'DUPLICATE' } } } })} />);
+    wrap(<MemberForm member={{ name: 'Meena', gender: 'FEMALE', status: 'ACTIVE' }} onSubmit={() => Promise.reject({ response: { data: { error: { code: 'DUPLICATE' } } } })} />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
   });

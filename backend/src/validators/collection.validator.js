@@ -16,6 +16,9 @@ const payment = {
   idempotencyKey: z.uuid(),
   festivalId: id,
   sponsorId: id,
+  // Printed on the receipt: whose name the offering or pooja is made in.
+  inNameOf: optionalText(150),
+  remarks: optionalText(300),
 };
 
 export const sandhaSchema = z.strictObject({
@@ -25,6 +28,7 @@ export const sandhaSchema = z.strictObject({
   memberId: id,
   familyId: id,
   payerName: optionalText(150),
+  payerPhone: optional(z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number')),
 });
 
 export const donationSchema = z.strictObject({
@@ -35,9 +39,14 @@ export const donationSchema = z.strictObject({
   donorName: optionalText(150),
   donorPhone: optionalText(20),
   donorAddress: optionalText(300),
+  donorEmail: optional(z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'))),
+  donorPan: optional(z.string().trim().toUpperCase().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN')),
 });
 
 export const cancelSchema = z.strictObject({ reason: text(300) });
+
+// Who follows up on a plan, and around which day of the month.
+const followUp = { collectorId: id, collectionDay: optional(z.coerce.number().int().min(1).max(28)), remarks: optionalText(300) };
 
 export const subscriptionCreateSchema = z
   .strictObject({
@@ -48,15 +57,18 @@ export const subscriptionCreateSchema = z
     amount,
     startDate: isoDate,
     endDate: optional(isoDate),
+    ...followUp,
   })
   .refine((v) => Boolean(v.memberId) !== Boolean(v.familyId), { path: ['memberId'], message: 'Choose a member or a family' })
   .refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ['endDate'], message: 'End date is before start date' });
-export const subscriptionUpdateSchema = z.strictObject({ name: text(120), endDate: optional(isoDate), isActive: z.boolean() }).partial();
+export const subscriptionUpdateSchema = z.strictObject({ name: text(120), endDate: optional(isoDate), isActive: z.boolean(), ...followUp }).partial();
 
-const fund = { name: text(120), nameTa: optionalText(120), kind: z.enum(Object.keys(FUND_KINDS)), isRestricted: z.boolean() };
+// Purpose, goal and campaign period of a fund. All are for information: they never block a gift.
+const campaign = { description: optionalText(300), targetAmount: optional(amount), startDate: optional(isoDate), endDate: optional(isoDate) };
+const fund = { name: text(120), nameTa: optionalText(120), kind: z.enum(Object.keys(FUND_KINDS)), isRestricted: z.boolean(), ...campaign };
 export const fundCreateSchema = z.strictObject({ ...fund, isRestricted: z.boolean().default(false) });
 // The kind decides the income account, so it cannot change once money has been received.
-export const fundUpdateSchema = z.strictObject({ name: fund.name, nameTa: fund.nameTa, isRestricted: fund.isRestricted, isActive: z.boolean() }).partial();
+export const fundUpdateSchema = z.strictObject({ name: fund.name, nameTa: fund.nameTa, isRestricted: fund.isRestricted, isActive: z.boolean(), ...campaign }).partial();
 
 const range = { from: isoDate.default('2000-01-01'), to: isoDate.default(today) };
 const paging = { page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) };
@@ -74,8 +86,15 @@ export const pageQuery = z.object(paging);
 export const dueQuery = z.object({ pendingOnly: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'), memberId: z.uuid().optional() });
 
 // ---- hundi ----
-export const boxCreateSchema = z.strictObject({ code: z.string().trim().toUpperCase().pipe(text(20)), location: text(120), sealNumber: text(40) });
-export const boxUpdateSchema = z.strictObject({ location: text(120), isActive: z.boolean() }).partial();
+// Labels for planning and follow-up: they do not change how a count is posted.
+const boxDetails = {
+  purpose: optional(z.enum(['GENERAL', 'ANNADANAM', 'TIRUPPANI', 'SPECIAL'])),
+  openingFrequency: optional(z.enum(['WEEKLY', 'MONTHLY', 'QUARTERLY', 'FESTIVAL'])),
+  installedOn: optional(businessDate),
+  remarks: optionalText(300),
+};
+export const boxCreateSchema = z.strictObject({ code: z.string().trim().toUpperCase().pipe(text(20)), location: text(120), sealNumber: text(40), ...boxDetails });
+export const boxUpdateSchema = z.strictObject({ location: text(120), isActive: z.boolean(), ...boxDetails }).partial();
 
 export const openSchema = z.strictObject({
   boxId: z.uuid(),

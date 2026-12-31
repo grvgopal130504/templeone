@@ -23,8 +23,8 @@ beforeAll(async () => {
   const role = await prisma.role.findUnique({ where: { code: 'SUPER_ADMIN' } });
   await prisma.user.create({ data: { email: 'root@p9.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } } });
   root = (await login('root@p9.local', PASSWORD)).accessToken;
-  const org = (await api('post', '/organisations', root, { name: 'Org P9' })).body.data;
-  const make = async (code) => (await api('post', '/temples', root, { organisationId: org.id, code, name: code })).body.data;
+  const org = (await api('post', '/organisations', root, { name: 'Org P9', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  const make = async (code) => (await api('post', '/temples', root, { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code, name: code })).body.data;
   temple = await make('SEC');
   other = await make('OTH');
   expect((await api('post', `/temples/${temple.id}/users`, root, { email: 't@p9.local', role: 'TREASURER', fullName: 'T', password: PASSWORD })).status).toBe(201);

@@ -6,7 +6,7 @@ import { ROLES } from './roles.js';
 import { seedRbac } from './rbac.js';
 
 const input = z
-  .object({ SEED_ADMIN_EMAIL: z.email(), SEED_ADMIN_PASSWORD: z.string().min(12) })
+  .object({ SEED_ADMIN_EMAIL: z.email(), SEED_ADMIN_PASSWORD: z.string().min(8) })
   .parse(process.env);
 const email = input.SEED_ADMIN_EMAIL.toLowerCase();
 

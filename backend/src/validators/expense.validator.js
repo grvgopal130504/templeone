@@ -6,9 +6,9 @@ const text = (max) => z.string().trim().min(1, 'Required').max(max);
 const optionalText = (max) => optional(z.string().trim().max(max));
 const id = optional(z.uuid());
 
-const vendor = { name: text(150), phone: optionalText(20), address: optionalText(300), gstin: optionalText(15) };
+const vendor = { name: text(150), phone: optionalText(20), address: optionalText(300), gstin: optionalText(15), kind: z.enum(['SUPPLIER', 'PRIEST', 'EMPLOYEE']).default('SUPPLIER') };
 export const vendorCreateSchema = z.strictObject(vendor);
-export const vendorUpdateSchema = z.strictObject({ ...vendor, isActive: z.boolean() }).partial();
+export const vendorUpdateSchema = z.strictObject({ ...vendor, kind: z.enum(['SUPPLIER', 'PRIEST', 'EMPLOYEE']), isActive: z.boolean() }).partial();
 
 const category = { name: text(80), nameTa: optionalText(80) };
 export const categoryCreateSchema = z.strictObject(category);
@@ -24,7 +24,13 @@ export const expenseSchema = z
     billNumber: optionalText(60),
     festivalId: id,
     amount,
+    // For follow-up: when payment falls due, how urgent it is, and who asked for the spending.
+    dueDate: optional(isoDate),
+    priority: z.enum(['NORMAL', 'URGENT']).default('NORMAL'),
+    requestedBy: optionalText(150),
+    remarks: optionalText(300),
   })
+  .refine((v) => !v.dueDate || v.dueDate >= v.date, { path: ['dueDate'], message: 'Due date is before the bill date' })
   .refine((v) => v.vendorId || v.payeeName, { path: ['payeeName'], message: 'Choose a vendor or enter who is paid' });
 
 export const commentSchema = z.strictObject({ comment: optionalText(300) });

@@ -8,15 +8,25 @@ import { Modal } from '@/components/ui/dialog';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
+import { formatDate } from '@/utils/format';
 import { bankSchema } from '@/validations/records';
 
-const fields = ['bankName', 'branch', 'accountName', 'accountNumber', 'ifsc'].map((name) => ({ name, label: `bank.${name}` }));
+const TYPES = ['SAVINGS', 'CURRENT', 'FIXED_DEPOSIT', 'RECURRING'];
 
 function Accounts({ temple, manage }) {
   const { t } = usePreferences();
   const base = `/temples/${temple.id}/bank-accounts`;
   const list = useFetch(base);
   const [editing, setEditing] = useState(null);
+  const required = (name, more) => ({ name, label: `bank.${name}`, required: true, ...more });
+  const fields = [
+    required('bankName'), required('branch'), required('accountName'),
+    required('accountType', { options: TYPES.map((x) => [x, t(`atype.${x}`)]) }),
+    required('accountNumber'), required('ifsc'),
+    required('signatories', { wide: true }),
+    { name: 'openedOn', label: 'bank.openedOn', type: 'date' },
+    { name: 'upiId', label: 'bank.upiId' },
+  ];
 
   const save = async ({ isChit, ...values }) => {
     // The chit marking is set once, when the account is added.
@@ -32,9 +42,10 @@ function Accounts({ temple, manage }) {
         {(rows) => (
           <DataTable rows={rows} columns={[
             ['bank.bankName', (r) => <>{r.bankName}<span className="block text-muted">{r.branch}{r.isChit && ` · ${t('bank.chitTag')}`}</span></>],
-            ['bank.accountName', (r) => r.accountName],
+            ['bank.accountName', (r) => <>{r.accountName}<span className="block text-muted">{t(`atype.${r.accountType}`)}{r.openedOn && ` · ${formatDate(r.openedOn)}`}</span></>],
             ['bank.accountNumber', (r) => r.accountNumber],
-            ['bank.ifsc', (r) => r.ifsc],
+            ['bank.signatories', (r) => r.signatories || '—'],
+            ['bank.ifsc', (r) => <>{r.ifsc}{r.upiId && <span className="block text-muted">{r.upiId}</span>}</>],
             ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
             ...(manage
               ? [['common.actions', (r) => (

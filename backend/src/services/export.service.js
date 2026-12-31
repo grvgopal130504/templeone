@@ -47,5 +47,5 @@ export function toPdf(report, temple, title) {
     <table><thead>${tr(columns.map((c) => `${c.label} / ${c.labelTa}`), 'th')}</thead><tbody>
     ${rows.map((r) => tr(columns.map((c) => show(c, r[c.key])))).join('')}
     ${total ? tr(total.map((v, i) => (typeof v === 'string' ? v : show(columns[i], v))), 'th') : ''}
-    </tbody></table>`);
+    </tbody></table>`, { format: 'A4', landscape: true });
 }

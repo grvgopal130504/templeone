@@ -26,3 +26,12 @@ export async function openFestivals(templeId) {
   });
   return rows;
 }
+
+/** A settled festival's totals are final: reopen it before undoing its money. */
+export async function assertNotSettled(tx, templeId, festivalId) {
+  if (!festivalId) return;
+  await tx.$queryRaw`SELECT 1 FROM festivals WHERE id = ${festivalId}::uuid AND temple_id = ${templeId}::uuid FOR UPDATE`;
+  if (await tx.festival.count({ where: { id: festivalId, templeId, status: 'SETTLED' } })) {
+    throw new AppError(409, 'FESTIVAL_CLOSED', 'This festival is settled. Reopen it first');
+  }
+}

@@ -13,7 +13,7 @@ if (existsSync(file('.env')) || existsSync(file('backend/.env'))) {
 const db = secret();
 // Set POSTGRES_PORT before running if 5432 is already taken on this machine.
 const port = process.env.POSTGRES_PORT || '5432';
-const admin = `Nx!${secret(8)}`;
+const admin = 'Admin@123'; // matches the default filled in on the login page
 writeFileSync(file('.env'), `POSTGRES_PASSWORD=${db}\nPOSTGRES_PORT=${port}\n`);
 writeFileSync(file('backend/.env'), `NODE_ENV=development
 PORT=4000
@@ -23,8 +23,8 @@ JWT_ACCESS_SECRET=${secret(48)}
 CORS_ORIGINS=http://localhost:5173
 APP_URL=http://localhost:5173
 COOKIE_SECURE=true
-SEED_ADMIN_EMAIL=admin@nexora.local
+SEED_ADMIN_EMAIL=admin@nexora.com
 SEED_ADMIN_PASSWORD=${admin}
 `);
 console.log('Created .env and backend/.env');
-console.log(`Super Admin sign-in: admin@nexora.local / ${admin}  (also in backend/.env)`);
+console.log(`Super Admin sign-in: admin@nexora.com / ${admin}  (also in backend/.env)`);

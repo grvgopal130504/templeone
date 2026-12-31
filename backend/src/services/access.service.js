@@ -1,6 +1,11 @@
 import { prisma } from '../config/db.js';
 import { AppError } from '../utils/http.js';
 
+/** Access that has not passed its last day (India time). */
+export const currentAccess = () => ({
+  OR: [{ validUntil: null }, { validUntil: { gte: new Date(`${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}T00:00:00Z`) } }],
+});
+
 export const isSuperAdmin = (user) => user.roles.includes('SUPER_ADMIN');
 export const isOrgAdminOf = (user, organisationId) =>
   isSuperAdmin(user) || (user.roles.includes('ORG_ADMIN') && user.organisation?.id === organisationId);
@@ -26,7 +31,7 @@ function rolesAt(user, temple, access) {
 export async function withAccess(user, temples) {
   const [map, access] = await Promise.all([
     permissionsByRole(),
-    prisma.userTempleAccess.findMany({ where: { userId: user.id }, include: { role: true } }),
+    prisma.userTempleAccess.findMany({ where: { userId: user.id, ...currentAccess() }, include: { role: true } }),
   ]);
   return temples.flatMap((temple) => {
     const roles = rolesAt(user, temple, access);

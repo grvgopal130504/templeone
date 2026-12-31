@@ -1,0 +1,99 @@
+/* Accent themes from the TradeOne design. The default "temple" theme is in index.css. */
+/* ===== 12 Nexora Accent Themes (6 Solid + 6 Gradient) ===== */
+
+:root[data-accent="nexora-orange"] {
+  --c-brand-50: 255 247 237; --c-brand-100: 255 237 213; --c-brand-500: 249 115 22; --c-brand-600: 234 88 12; --c-brand-700: 194 65 12;
+  --brand-grad: linear-gradient(135deg, #f97316, #ea580c);
+}
+.dark[data-accent="nexora-orange"] {
+  --c-brand-50: 56 26 10; --c-brand-100: 84 38 14; --c-brand-500: 251 146 60; --c-brand-600: 249 115 22; --c-brand-700: 253 186 116;
+}
+
+:root[data-accent="ocean-blue"] {
+  --c-brand-50: 239 246 255; --c-brand-100: 219 234 254; --c-brand-500: 59 130 246; --c-brand-600: 37 99 235; --c-brand-700: 29 78 216;
+  --brand-grad: linear-gradient(135deg, #2563eb, #0284c7);
+}
+.dark[data-accent="ocean-blue"] {
+  --c-brand-50: 18 36 74; --c-brand-100: 24 48 104; --c-brand-500: 96 165 250; --c-brand-600: 59 130 246; --c-brand-700: 147 197 253;
+}
+
+:root[data-accent="emerald-green"] {
+  --c-brand-50: 236 253 245; --c-brand-100: 209 250 229; --c-brand-500: 16 185 129; --c-brand-600: 5 150 105; --c-brand-700: 4 120 87;
+  --brand-grad: linear-gradient(135deg, #10b981, #059669);
+}
+.dark[data-accent="emerald-green"] {
+  --c-brand-50: 8 44 34; --c-brand-100: 12 64 49; --c-brand-500: 52 211 153; --c-brand-600: 16 185 129; --c-brand-700: 110 231 183;
+}
+
+:root[data-accent="royal-purple"] {
+  --c-brand-50: 245 243 255; --c-brand-100: 237 233 254; --c-brand-500: 139 92 246; --c-brand-600: 124 58 237; --c-brand-700: 109 40 217;
+  --brand-grad: linear-gradient(135deg, #7c3aed, #6366f1);
+}
+.dark[data-accent="royal-purple"] {
+  --c-brand-50: 38 28 74; --c-brand-100: 55 41 108; --c-brand-500: 167 139 250; --c-brand-600: 139 92 246; --c-brand-700: 196 181 253;
+}
+
+:root[data-accent="midnight-gray"] {
+  --c-brand-50: 241 245 249; --c-brand-100: 226 232 240; --c-brand-500: 100 116 139; --c-brand-600: 71 85 105; --c-brand-700: 51 65 85;
+  --brand-grad: linear-gradient(135deg, #475569, #334155);
+}
+.dark[data-accent="midnight-gray"] {
+  --c-brand-50: 30 41 59; --c-brand-100: 51 65 85; --c-brand-500: 148 163 184; --c-brand-600: 100 116 139; --c-brand-700: 203 213 225;
+}
+
+:root[data-accent="crimson-red"] {
+  --c-brand-50: 254 242 242; --c-brand-100: 254 226 226; --c-brand-500: 239 68 68; --c-brand-600: 220 38 38; --c-brand-700: 185 28 28;
+  --brand-grad: linear-gradient(135deg, #dc2626, #b91c1c);
+}
+.dark[data-accent="crimson-red"] {
+  --c-brand-50: 64 20 26; --c-brand-100: 96 28 36; --c-brand-500: 248 113 113; --c-brand-600: 239 68 68; --c-brand-700: 252 165 165;
+}
+
+:root[data-accent="sunset-gradient"] {
+  --c-brand-50: 255 241 242; --c-brand-100: 255 228 230; --c-brand-500: 244 63 94; --c-brand-600: 234 88 12; --c-brand-700: 190 18 60;
+  --brand-grad: linear-gradient(135deg, #f97316, #ec4899);
+}
+.dark[data-accent="sunset-gradient"] {
+  --c-brand-50: 62 22 36; --c-brand-100: 90 32 50; --c-brand-500: 251 113 133; --c-brand-600: 249 115 22; --c-brand-700: 253 164 175;
+}
+
+:root[data-accent="ocean-gradient"] {
+  --c-brand-50: 240 249 255; --c-brand-100: 224 242 254; --c-brand-500: 14 165 233; --c-brand-600: 2 132 199; --c-brand-700: 15 118 110;
+  --brand-grad: linear-gradient(135deg, #0ea5e9, #14b8a6);
+}
+.dark[data-accent="ocean-gradient"] {
+  --c-brand-50: 12 42 64; --c-brand-100: 14 58 92; --c-brand-500: 56 189 248; --c-brand-600: 20 184 166; --c-brand-700: 94 234 212;
+}
+
+:root[data-accent="purple-haze"] {
+  --c-brand-50: 250 245 255; --c-brand-100: 243 232 255; --c-brand-500: 168 85 247; --c-brand-600: 147 51 234; --c-brand-700: 190 24 93;
+  --brand-grad: linear-gradient(135deg, #8b5cf6, #ec4899);
+}
+.dark[data-accent="purple-haze"] {
+  --c-brand-50: 50 24 68; --c-brand-100: 74 34 100; --c-brand-500: 192 132 252; --c-brand-600: 217 70 239; --c-brand-700: 244 114 182;
+}
+
+:root[data-accent="emerald-glow"] {
+  --c-brand-50: 236 253 245; --c-brand-100: 209 250 229; --c-brand-500: 16 185 129; --c-brand-600: 5 150 105; --c-brand-700: 29 78 216;
+  --brand-grad: linear-gradient(135deg, #10b981, #3b82f6);
+}
+.dark[data-accent="emerald-glow"] {
+  --c-brand-50: 10 42 46; --c-brand-100: 14 62 72; --c-brand-500: 52 211 153; --c-brand-600: 59 130 246; --c-brand-700: 110 231 183;
+}
+
+:root[data-accent="midnight-gradient"] {
+  --c-brand-50: 238 242 255; --c-brand-100: 224 231 255; --c-brand-500: 99 102 241; --c-brand-600: 67 56 202; --c-brand-700: 109 40 217;
+  --brand-grad: linear-gradient(135deg, #312e81, #7c3aed);
+}
+.dark[data-accent="midnight-gradient"] {
+  --c-brand-50: 26 24 68; --c-brand-100: 38 34 98; --c-brand-500: 129 140 248; --c-brand-600: 124 58 237; --c-brand-700: 196 181 253;
+}
+
+:root[data-accent="fire-gradient"] {
+  --c-brand-50: 255 247 237; --c-brand-100: 254 215 170; --c-brand-500: 245 158 11; --c-brand-600: 239 68 68; --c-brand-700: 185 28 28;
+  --brand-grad: linear-gradient(135deg, #ef4444, #f59e0b);
+}
+.dark[data-accent="fire-gradient"] {
+  --c-brand-50: 62 24 14; --c-brand-100: 92 34 18; --c-brand-500: 251 146 60; --c-brand-600: 239 68 68; --c-brand-700: 253 224 71;
+}
+

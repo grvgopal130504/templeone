@@ -13,7 +13,7 @@ const view = (f) => ({
 export async function listFamilies(temple, { q, page, pageSize }) {
   const where = {
     templeId: temple.id,
-    OR: q ? ['name', 'familyCode'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
+    OR: q ? ['name', 'nameTa', 'familyCode', 'phone', 'nativePlace'].map((f) => ({ [f]: { contains: q, mode: 'insensitive' } })) : undefined,
   };
   const [rows, total] = await Promise.all([
     prisma.family.findMany({ where, include, orderBy: [{ name: 'asc' }, { familyCode: 'asc' }], skip: (page - 1) * pageSize, take: pageSize }),

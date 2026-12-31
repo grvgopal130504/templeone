@@ -18,6 +18,8 @@ export function createApp() {
     next();
   });
   app.use(helmet(), corsAllowlist, express.json({ limit: '100kb' }), cookieParser());
+  // Opening the bare backend address in a browser shows that it is up. /api/v1/health also checks the database.
+  app.get('/', (_req, res) => res.type('text/plain').send('Welcome to the NEXORA Temple API. The backend is running.'));
   app.use('/api/v1', apiLimiter(), (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();

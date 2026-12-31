@@ -13,7 +13,8 @@
     "setup:env": "node scripts/setup-env.mjs",
     "db:up": "docker compose up -d db",
     "db:setup": "npm run db:setup -w backend",
-    "dev": "concurrently -k -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "mockdata": "npm run mockdata -w backend",
+    "dev": "concurrently -k -n api,web \"npm run dev -w backend\" \"npm run dev:web -w frontend\"",
     "build": "npm run build -w frontend",
     "test": "npm test -w backend && npm test -w frontend",
     "test:e2e": "playwright test"

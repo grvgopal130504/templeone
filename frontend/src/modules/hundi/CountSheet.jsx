@@ -46,7 +46,7 @@ export default function CountSheet({ url, collection, onSaved }) {
               <label htmlFor={key(d)} className="w-28 text-sm">{t(d.kind === 'NOTE' ? 'hundi.note' : 'hundi.coin')} ₹{d.value}</label>
               <input id={key(d)} inputMode="numeric" pattern="[0-9]*" value={quantities[key(d)] ?? ''} autoComplete="off"
                 onChange={(e) => setQuantities({ ...quantities, [key(d)]: e.target.value.replace(/\D/g, '').slice(0, 7) })}
-                className="h-11 w-28 rounded-md border border-line bg-card px-3 text-right text-base" />
+                className="h-11 w-28 rounded-xl border border-line bg-card px-3 text-right text-base" />
               <span className="ml-auto text-sm tabular-nums">{formatINR(d.value * Number(quantities[key(d)] || 0))}</span>
             </li>
           ))}

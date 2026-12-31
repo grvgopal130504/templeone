@@ -25,6 +25,16 @@ export async function createAccount(req) {
   }
 }
 
+export function updateAccount(req, id) {
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.account.findFirst({ where: { id, templeId: req.temple.id } });
+    if (!before) throw notFoundError('Account');
+    const after = await tx.account.update({ where: { id }, data: req.body });
+    await record(tx, req, 'account.update', 'account', id, before, after);
+    return after;
+  });
+}
+
 // ---- vouchers ----
 const PREFIX = { RECEIPT: 'RV', PAYMENT: 'PV', CONTRA: 'CV', JOURNAL: 'JV', OPENING: 'OB' };
 const view = (v) => ({ ...v, date: fromDate(v.date), amount: sum(v.lines.map((l) => new Decimal(l.debit ?? 0))) });

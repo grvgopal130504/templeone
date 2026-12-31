@@ -1,4 +1,5 @@
 import { prisma } from '../config/db.js';
+import { ensureLedgers } from '../services/posting.service.js';
 import { openFestivals } from '../services/festival.link.js';
 import { requirePermission as can } from '../middleware/temple.js';
 import { singleFile } from '../middleware/upload.js';
@@ -52,13 +53,18 @@ export function collectionRoutes(t) {
 
   t.get('/subscriptions', can('collection:read'), async (req, res) => ok(res, await sandha.listSubscriptions(req, parseQuery(v.dueQuery, req.query))));
   t.post('/subscriptions', can('subscription:manage'), validate(v.subscriptionCreateSchema), async (req, res) => created(res, await sandha.createSubscription(req)));
+  t.get('/subscription-collectors', can('subscription:manage'), async (req, res) => ok(res, await sandha.listPlanCollectors(req.temple.id)));
   t.patch('/subscriptions/:id', can('subscription:manage'), validate(v.subscriptionUpdateSchema), async (req, res) => ok(res, await sandha.updateSubscription(req, rid(req))));
 
   t.get('/funds', can('collection:read_all'), async (req, res) => ok(res, await donations.listFunds(req.temple.id)));
   t.post('/funds', can('fund:manage'), validate(v.fundCreateSchema), async (req, res) => created(res, await donations.saveFund(req)));
   t.patch('/funds/:id', can('fund:manage'), validate(v.fundUpdateSchema), async (req, res) => ok(res, await donations.saveFund(req, rid(req))));
 
-  t.get('/accounts', can('account:read'), async (req, res) => ok(res, await ledger.accountBalances(req.temple.id)));
+  t.get('/accounts', can('account:read'), async (req, res) => {
+    await ensureLedgers(prisma, req.temple.id);
+    ok(res, await ledger.accountBalances(req.temple.id));
+  });
+  t.get('/donors', can('collection:read_all'), async (req, res) => ok(res, await donations.listDonors(req.temple.id)));
   t.get('/journal', can('account:read'), async (req, res) => paged(res, await ledger.journal(req.temple.id, parseQuery(v.pageQuery, req.query))));
 
   t.put('/logo', can('temple:update'), singleFile(512 * 1024), async (req, res) => {

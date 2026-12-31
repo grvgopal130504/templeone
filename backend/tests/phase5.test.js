@@ -60,16 +60,16 @@ beforeAll(async () => {
   const role = await prisma.role.findUnique({ where: { code: 'SUPER_ADMIN' } });
   await prisma.user.create({ data: { email: 'root@p5.local', fullName: 'Root', passwordHash: await bcrypt.hash(PASSWORD, 4), roles: { create: { roleId: role.id } } } });
   await signIn('root', 'root@p5.local');
-  const org = (await call('root', 'post', '/organisations', { name: 'Org P5' })).body.data;
-  temple = (await call('root', 'post', '/temples', { organisationId: org.id, code: 'CCC', name: 'Chit Temple' })).body.data;
+  const org = (await call('root', 'post', '/organisations', { name: 'Org P5', type: 'TRUST', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu' })).body.data;
+  temple = (await call('root', 'post', '/temples', { mainDeity: 'Vinayagar', contactPerson: 'R. Kumar', phone: '9840012345', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', organisationId: org.id, code: 'CCC', name: 'Chit Temple' })).body.data;
   for (const [who, code] of [['treasurer', 'TREASURER'], ['accountant', 'ACCOUNTANT'], ['trustee', 'TRUSTEE'], ['auditor', 'AUDITOR'], ['agent', 'COLLECTION_AGENT']]) {
     expect((await post('root', '/users', { email: `${who}@p5.local`, role: code, fullName: who, password: PASSWORD })).status).toBe(201);
     await signIn(who, `${who}@p5.local`);
   }
-  const bank = (extra) => ({ bankName: 'Indian Bank', accountName: 'T', accountNumber: '123456789012', ifsc: 'IDIB000A001', ...extra });
+  const bank = (extra) => ({ bankName: 'Indian Bank', accountName: 'T', accountNumber: '123456789012', ifsc: 'IDIB000A001', branch: 'Town', signatories: 'Trustee and Treasurer', ...extra });
   chitBank = await ok(post('root', '/bank-accounts', bank({ isChit: true, accountNumber: '999999999999' })));
   templeBank = await ok(post('root', '/bank-accounts', bank()));
-  for (const name of ['Anbu', 'Bala', 'Chitra']) members.push(await ok(post('root', '/members', { name })));
+  for (const name of ['Anbu', 'Bala', 'Chitra']) members.push(await ok(post('root', '/members', { gender: 'MALE', name })));
 });
 afterAll(async () => {
   await closePdfBrowser();

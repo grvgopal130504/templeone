@@ -95,3 +95,10 @@ export async function reverse(tx, temple, entryId, { narration, userId }) {
     lines: original.lines.map((l) => ({ accountId: l.accountId, fundId: l.fundId, debit: l.credit, credit: l.debit })),
   });
 }
+
+/** Creates any missing system, cash and bank ledger accounts of a temple. */
+export async function ensureLedgers(tx, templeId) {
+  await ensureChart(tx, templeId);
+  const banks = await tx.templeBankAccount.findMany({ where: { templeId, isActive: true }, select: { id: true, isChit: true } });
+  for (const b of banks) await bankLedger(tx, templeId, b.id, b.isChit ? 'CHIT' : 'TEMPLE');
+}

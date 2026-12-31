@@ -8,15 +8,18 @@ import { ConfirmDialog, Modal } from '@/components/ui/dialog';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
+import { todayIST } from '@/utils/date';
 import { formatDate } from '@/utils/format';
 import { committeeSchema, seatCreateSchema, seatSchema } from '@/validations/records';
 
 const seatFields = [
-  { name: 'position', label: 'committee.position' },
+  { name: 'position', label: 'committee.position', required: true },
   { name: 'responsibilities', label: 'committee.responsibilities' },
-  { name: 'startDate', label: 'committee.start', type: 'date' },
+  { name: 'startDate', label: 'committee.start', type: 'date', required: true },
   { name: 'endDate', label: 'committee.end', type: 'date' },
 ];
+
+const FREQUENCIES = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY', 'AS_NEEDED'];
 
 function SeatForm({ templeId, base, seat, committeeId, onDone }) {
   const { t } = usePreferences();
@@ -30,9 +33,9 @@ function SeatForm({ templeId, base, seat, committeeId, onDone }) {
   if (!seat.id && !member) return <MemberPicker templeId={templeId} label="member.choose" onPick={setMember} />;
   return (
     <RecordForm
-      fields={seat.id ? seatFields : [{ name: 'memberId', label: 'member.member', options: [[member.id, `${member.name} (${member.memberCode})`]], wide: true }, ...seatFields]}
+      fields={seat.id ? seatFields : [{ name: 'memberId', label: 'member.member', options: [[member.id, `${member.name} (${member.memberCode})`]], wide: true, required: true }, ...seatFields]}
       schema={seat.id ? seatSchema : seatCreateSchema}
-      values={seat}
+      values={seat.id ? seat : { startDate: todayIST() }}
       onSubmit={save}
       onCancel={() => onDone(false)}
       submitLabel={seat.id ? 'common.save' : 'committee.addMember'}
@@ -68,14 +71,23 @@ function List({ temple, manage }) {
 
   return (
     <>
-      <PageHeader title={t('nav.committees')}>{manage && <Button onClick={() => setCommittee({})}>{t('committee.add')}</Button>}</PageHeader>
+      <PageHeader title={t('nav.committees')}>{manage && <Button onClick={() => setCommittee({ formedOn: todayIST(), meetingFrequency: 'MONTHLY' })}>{t('committee.add')}</Button>}</PageHeader>
       <Loaded state={list}>
         {(rows) => rows.length === 0 ? <p className="text-sm text-muted">{t('common.noRecords')}</p> : rows.map((c) => (
           <Card key={c.id} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-semibold">{c.name}{!c.isActive && ` (${t('common.inactive')})`}</h2>
+                <h2 className="font-semibold">{c.name}{c.nameTa && ` · ${c.nameTa}`}{!c.isActive && ` (${t('common.inactive')})`}</h2>
                 <p className="text-sm text-muted">{t(`committee.${c.kind}`)}{c.description && ` · ${c.description}`}</p>
+                <p className="text-sm text-muted">
+                  {[
+                    c.formedOn && `${t('committee.formed')}: ${formatDate(c.formedOn)}`,
+                    c.termEndsOn && `${t('committee.termEnds')}: ${formatDate(c.termEndsOn)}`,
+                    `${t('committee.meets')}: ${t(`meet.${c.meetingFrequency}`)}`,
+                    c.resolutionNumber && `${t('committee.resolution')}: ${c.resolutionNumber}`,
+                    `${t('committee.members')}: ${c.members.length}`,
+                  ].filter(Boolean).join(' · ')}
+                </p>
               </div>
               {manage && (
                 <div className="flex flex-wrap gap-2">
@@ -93,7 +105,7 @@ function List({ temple, manage }) {
                   <span>
                     <strong>{s.member.name}</strong> · {s.position}
                     <span className="block text-muted">
-                      {[s.responsibilities, s.startDate && `${formatDate(s.startDate)} – ${s.endDate ? formatDate(s.endDate) : ''}`].filter(Boolean).join(' · ')}
+                      {[s.responsibilities, s.startDate && [s.startDate, s.endDate].filter(Boolean).map(formatDate).join(' – ')].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   {manage && (
@@ -111,7 +123,16 @@ function List({ temple, manage }) {
       {committee && (
         <Modal title={t(committee.id ? 'committee.edit' : 'committee.add')} onClose={() => setCommittee(null)}>
           <RecordForm
-            fields={[{ name: 'name', label: 'committee.name' }, { name: 'kind', label: 'committee.kind', options: kinds }, { name: 'description', label: 'committee.description', multiline: true }]}
+            fields={[
+              { name: 'name', label: 'committee.name', required: true },
+              { name: 'nameTa', label: 'temple.nameTa' },
+              { name: 'kind', label: 'committee.kind', options: kinds, required: true },
+              { name: 'meetingFrequency', label: 'committee.meets', options: FREQUENCIES.map((x) => [x, t(`meet.${x}`)]), required: true },
+              { name: 'formedOn', label: 'committee.formed', type: 'date', required: true },
+              { name: 'termEndsOn', label: 'committee.termEnds', type: 'date' },
+              { name: 'resolutionNumber', label: 'committee.resolution' },
+              { name: 'description', label: 'committee.description', multiline: true },
+            ]}
             schema={committeeSchema} values={committee} onSubmit={saveCommittee} onCancel={() => setCommittee(null)}
           />
         </Modal>

@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
+import { formatDate } from '@/utils/format';
 import { grantSchema } from '@/validations/records';
 
 const TEMPLE_ROLES = ['TEMPLE_ADMIN', 'TRUSTEE', 'TREASURER', 'ACCOUNTANT', 'COLLECTION_AGENT', 'COMMITTEE_MEMBER', 'AUDITOR', 'MEMBER'];
@@ -46,9 +47,11 @@ function Access({ temple, manage }) {
         {(rows) => (
           <DataTable rows={rows.map((r) => ({ ...r, id: `${r.userId}-${r.role}` }))} columns={[
             ['user.fullName', (r) => r.fullName],
-            ['field.email', (r) => r.email],
-            ['access.role', (r) => t(`role.${r.role}`)],
-            ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
+            ['field.email', (r) => <>{r.email}{r.phone && <span className="block text-muted">{r.phone}</span>}</>],
+            ['access.role', (r) => <>{t(`role.${r.role}`)}{r.note && <span className="block text-muted">{r.note}</span>}</>],
+            ['access.validUntil', (r) => (r.validUntil ? formatDate(r.validUntil) : t('access.noEnd'))],
+            ['access.lastSignIn', (r) => (r.lastLoginAt ? formatDate(r.lastLoginAt.slice(0, 10)) : t('access.never'))],
+            ['common.status', (r) => t(!r.isActive ? 'common.inactive' : r.expired ? 'access.expired' : 'common.active')],
             ['common.actions', (r) => mayRemove(r) && <Button variant="ghost" onClick={() => setRemoving(r)}>{t('common.remove')}</Button>],
           ]} />
         )}
@@ -57,10 +60,13 @@ function Access({ temple, manage }) {
         <Modal title={t('access.add')} onClose={() => setAdding(false)}>
           <RecordForm
             fields={[
-              { name: 'email', label: 'field.email', type: 'email' },
-              { name: 'role', label: 'access.role', options: roles.map((r) => [r, t(`role.${r}`)]) },
+              { name: 'email', label: 'field.email', type: 'email', required: true },
+              { name: 'role', label: 'access.role', options: roles.map((r) => [r, t(`role.${r}`)]), required: true },
               { name: 'fullName', label: 'user.fullName' },
               { name: 'password', label: 'user.tempPassword', type: 'password' },
+              { name: 'phone', label: 'field.phone', type: 'tel' },
+              { name: 'validUntil', label: 'access.validUntil', type: 'date' },
+              { name: 'note', label: 'access.note', wide: true },
             ]}
             schema={grantSchema} values={{ role: 'TRUSTEE' }} onSubmit={grant} onCancel={() => setAdding(false)} submitLabel="access.add"
           >

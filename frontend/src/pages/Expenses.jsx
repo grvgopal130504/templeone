@@ -10,6 +10,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import ExpenseDialog from '@/modules/expenses/ExpenseDialog';
 import { api } from '@/services/api';
+import { todayIST } from '@/utils/date';
 import { formatDate, formatINR } from '@/utils/format';
 import { categorySchema, vendorSchema } from '@/validations/expenses';
 
@@ -38,12 +39,18 @@ function List({ temple }) {
             </p>
             <DataTable rows={rows} meta={meta} onPage={(page) => setFilter({ ...filter, page })} columns={[
               ['hundi.ref', (r) => <Link className="underline" to={`/expenses/${r.id}`}>{r.refNo}</Link>],
-              ['pay.date', (r) => formatDate(r.date)],
+              ['pay.date', (r) => <>{formatDate(r.date)}{r.billNumber && <span className="block text-muted">{r.billNumber}</span>}</>],
               ['exp.payee', (r) => <>{r.payeeName}<span className="block text-muted">{r.description}</span></>],
               ['exp.category', (r) => (lang === 'ta' && r.category.nameTa) || r.category.name],
               ['pay.amount', (r) => formatINR(r.amount)],
+              ['exp.dueDate', (r) => (
+                <>
+                  {r.dueDate ? formatDate(r.dueDate) : '—'}
+                  {r.status === 'APPROVED' && r.dueDate && r.dueDate < todayIST() && <span className="block font-semibold text-red-600">{t('exp.overdue')}</span>}
+                </>
+              )],
               ['exp.owed', (r) => formatINR(r.balance)],
-              ['common.status', (r) => t(`estatus.${r.status}`)],
+              ['common.status', (r) => <>{t(`estatus.${r.status}`)}{r.priority === 'URGENT' && ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(r.status) && <span className="block font-semibold text-red-600">{t('priority.URGENT')}</span>}</>],
             ]} />
           </>
         )}
@@ -106,11 +113,12 @@ function Screen({ temple, can }) {
           <Lookup key="vendors" temple={temple} can={can} path="vendors" addKey="exp.addVendor" schema={vendorSchema}
             columns={[
               ['exp.vendor', (r) => <>{r.name}<span className="block text-muted">{r.address}</span></>],
+              ['pay.kind', (r) => t(`payee.${r.kind}`)],
               ['field.phone', (r) => r.phone],
               ['exp.gstin', (r) => r.gstin],
               ['exp.outstanding', (r) => formatINR(r.outstanding)],
             ]}
-            fields={[{ name: 'name', label: 'exp.vendor' }, { name: 'phone', label: 'field.phone' }, { name: 'gstin', label: 'exp.gstin' }, { name: 'address', label: 'field.address', wide: true }]}
+            fields={[{ name: 'name', label: 'exp.vendor' }, { name: 'kind', label: 'pay.kind', options: ['SUPPLIER', 'PRIEST', 'EMPLOYEE'].map((k) => [k, t(`payee.${k}`)]) }, { name: 'phone', label: 'field.phone' }, { name: 'gstin', label: 'exp.gstin' }, { name: 'address', label: 'field.address', wide: true }]}
           />
         )],
         ['exp.categories', () => (
@@ -120,7 +128,7 @@ function Screen({ temple, can }) {
           />
         )],
       ]} />
-      {adding && <ExpenseDialog templeId={temple.id} onClose={() => setAdding(false)} onSaved={(e) => navigate(`/expenses/${e.id}`)} />}
+      {adding && <ExpenseDialog templeId={temple.id} onClose={() => setAdding(false)} onSaved={(e) => { setAdding(false); navigate(`/expenses/${e.id}`); }} />}
     </>
   );
 }

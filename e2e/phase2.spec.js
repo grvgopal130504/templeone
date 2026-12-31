@@ -17,6 +17,10 @@ test('set up a temple, register a member and family, seat a trustee', async ({ p
   await nav('Organisations');
   await page.getByRole('button', { name: 'Add organisation' }).click();
   await dialog.getByLabel('Organisation name').fill(`E2E Trust ${run}`);
+  await dialog.getByLabel('Contact person').fill('R. Kumar');
+  await dialog.getByLabel('Phone').fill('9840012345');
+  await dialog.getByLabel('Town or city').fill('Madurai');
+  await dialog.getByLabel('District').fill('Madurai');
   await save();
   await expect(page.getByRole('cell', { name: `E2E Trust ${run}` })).toBeVisible();
 
@@ -26,6 +30,12 @@ test('set up a temple, register a member and family, seat a trustee', async ({ p
   await dialog.getByLabel('Temple code').fill(run);
   await dialog.getByLabel('Name', { exact: true }).fill(`E2E Temple ${run}`);
   await dialog.getByLabel('Name in Tamil').fill('சோதனைக் கோவில்');
+  await dialog.getByLabel('Category').selectOption('VINAYAGAR');
+  await dialog.getByLabel('Main deity').fill('Vinayagar');
+  await dialog.getByLabel('Contact person').fill('R. Kumar');
+  await dialog.getByLabel('Phone').fill('9840012345');
+  await dialog.getByLabel('Town or city').fill('Madurai');
+  await dialog.getByLabel('District').fill('Madurai');
   await save();
   await expect(dialog).toBeHidden();
   await expect(page.getByLabel('Current temple')).toContainText(`E2E Temple ${run}`);
@@ -33,6 +43,7 @@ test('set up a temple, register a member and family, seat a trustee', async ({ p
   await nav('Members');
   await page.getByRole('button', { name: 'Add member' }).click();
   await dialog.getByLabel('Name', { exact: true }).fill('Meena Kumar');
+  await dialog.getByLabel('Gender').selectOption('FEMALE');
   await dialog.getByLabel('Phone').fill('9876543210');
   await dialog.getByLabel('Date of birth').fill('1985-04-14');
   await save();
@@ -70,6 +81,8 @@ test('set up a temple, register a member and family, seat a trustee', async ({ p
   await dialog.getByLabel('Account name').fill('Temple fund');
   await dialog.getByLabel('Account number').fill('123456789012');
   await dialog.getByLabel('IFSC code').fill('IDIB000A001');
+  await dialog.getByLabel('Branch').fill('Mylapore');
+  await dialog.getByLabel('Authorised signatories').fill('Chair and Treasurer');
   await save();
   await expect(page.getByRole('cell', { name: '123456789012' })).toBeVisible();
 
