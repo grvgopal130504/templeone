@@ -77,3 +77,20 @@ describe('festivals', () => {
     expect((await post('treasurer', '/donations', gift({ sponsorId: sponsor.id }))).status).toBe(400);
   });
 });
+
+describe('festival planning details', () => {
+  it('keeps venue, coordinator, sponsored item, shift and event in charge', async () => {
+    const base = { name: 'Details', startDate: DAY, endDate: DAY };
+    expect((await post('treasurer', '/festivals', { ...base, coordinatorPhone: 'x' })).status).toBe(400);
+    expect((await post('treasurer', '/festivals', { ...base, expectedDevotees: '0' })).status).toBe(400);
+    const f = await ok(post('treasurer', '/festivals', { ...base, venue: 'Car street', coordinatorName: 'Mani', coordinatorPhone: '9840000000', expectedDevotees: '750', permissionNumber: 'P-9' }));
+    await ok(post('treasurer', `/festivals/${f.id}/sponsors`, { name: 'Stores', pledged: '100', item: 'Flowers' }));
+    await ok(post('treasurer', `/festivals/${f.id}/volunteers`, { name: 'Ravi', duty: 'Queue', shift: 'Evening' }));
+    await ok(post('treasurer', '/events', { festivalId: f.id, name: 'Procession', date: DAY, inCharge: 'Kala' }));
+    const view = await ok(get('treasurer', `/festivals/${f.id}`));
+    expect(view).toMatchObject({ venue: 'Car street', coordinatorName: 'Mani', expectedDevotees: 750, permissionNumber: 'P-9' });
+    expect([view.sponsors[0].item, view.volunteers[0].shift, view.events[0].inCharge]).toEqual(['Flowers', 'Evening', 'Kala']);
+    const cleared = await ok(call('treasurer', 'patch', at(`/festivals/${f.id}`), { ...base, venue: '', expectedDevotees: '' }));
+    expect(cleared).toMatchObject({ venue: null, expectedDevotees: null });
+  });
+});

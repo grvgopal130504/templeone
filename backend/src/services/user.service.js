@@ -11,12 +11,26 @@ const select = {
   id: true,
   email: true,
   fullName: true,
+  phone: true,
+  designation: true,
   isActive: true,
+  mustChangePassword: true,
+  lockedUntil: true,
   lastLoginAt: true,
   organisation: { select: { id: true, name: true } },
   roles: { select: { role: { select: { code: true } } } },
+  templeAccess: { select: { validUntil: true, temple: { select: { name: true } }, role: { select: { code: true } } } },
 };
-const view = ({ roles, ...u }) => ({ ...u, roles: roles.map((r) => r.role.code) });
+const view = ({ roles, templeAccess, lockedUntil, ...u }) => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return {
+    ...u,
+    roles: roles.map((r) => r.role.code),
+    locked: Boolean(lockedUntil && lockedUntil > new Date()),
+    // Only access that still counts today.
+    temples: templeAccess.filter((a) => !a.validUntil || fromDate(a.validUntil) >= today).map((a) => ({ name: a.temple.name, role: a.role.code })),
+  };
+};
 
 const canAdministerUsers = (actor) => isSuperAdmin(actor) || actor.roles.includes('ORG_ADMIN');
 
@@ -27,7 +41,7 @@ export async function listUsers(actor) {
 }
 
 export async function createUser(req) {
-  const { email, fullName, password, orgAdmin } = req.body;
+  const { email, fullName, password, orgAdmin, phone, designation } = req.body;
   if (!canAdministerUsers(req.user)) throw forbidden();
   const organisationId = req.body.organisationId ?? req.user.organisation?.id;
   if (!organisationId) throw new AppError(400, 'VALIDATION_ERROR', 'Choose an organisation', [{ field: 'organisationId', message: 'Required' }]);
@@ -38,7 +52,7 @@ export async function createUser(req) {
   const role = orgAdmin ? await prisma.role.findUnique({ where: { code: 'ORG_ADMIN' } }) : null;
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
-      data: { email, fullName, passwordHash, mustChangePassword: true, organisationId, roles: role ? { create: { roleId: role.id } } : undefined },
+      data: { email, fullName, phone, designation, passwordHash, mustChangePassword: true, organisationId, roles: role ? { create: { roleId: role.id } } : undefined },
       select,
     });
     await audit({ actorId: req.user.id, action: 'user.create', entity: 'user', recordId: user.id, after: { email, fullName, orgAdmin }, ipAddress: req.ip }, tx);
@@ -61,7 +75,7 @@ export async function resetUserPassword(req, id) {
   await manageable(req.user, id);
   const passwordHash = await bcrypt.hash(req.body.password, BCRYPT_ROUNDS);
   await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } } });
+    await tx.user.update({ where: { id }, data: { passwordHash, passwordChangedAt: new Date(), mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } } });
     await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit({ actorId: req.user.id, action: 'user.password_reset', entity: 'user', recordId: id, ipAddress: req.ip }, tx);
   });
@@ -70,15 +84,17 @@ export async function resetUserPassword(req, id) {
 export async function updateUser(req, id) {
   const actor = req.user;
   const target = await manageable(actor, id);
-  const { isActive } = req.body;
+  const { isActive, ...details } = req.body;
+  // Switching an account on or off also clears a lock and ends its sessions; editing details does neither.
+  const status = isActive === undefined ? {} : { isActive, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } };
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.update({
       where: { id },
-      data: { isActive, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+      data: { ...details, ...status },
       select,
     });
-    if (!isActive) await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-    await audit({ actorId: actor.id, action: 'user.update', entity: 'user', recordId: id, before: { isActive: target.isActive }, after: { isActive }, ipAddress: req.ip }, tx);
+    if (isActive === false) await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit({ actorId: actor.id, action: 'user.update', entity: 'user', recordId: id, before: { isActive: target.isActive, fullName: target.fullName, phone: target.phone, designation: target.designation }, after: req.body, ipAddress: req.ip }, tx);
     return view(user);
   });
 }

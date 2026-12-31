@@ -8,6 +8,9 @@ import { listDonors } from './donation.service.js';
 import { yearFor } from './posting.service.js';
 
 const col = (key, label, labelTa, money = false) => ({ key, label, labelTa, money });
+const dateCol = (key, label, labelTa) => ({ ...col(key, label, labelTa), isDate: true });
+const PHONE = col('phone', 'Phone', 'தொலைபேசி');
+const REFERENCE = col('reference', 'Reference', 'குறிப்பு எண்');
 const DATE = col('date', 'Date', 'தேதி');
 const AMOUNT = col('amount', 'Amount', 'தொகை', true);
 const NAME = col('name', 'Name', 'பெயர்');
@@ -49,8 +52,8 @@ async function memberHistory(temple, q) {
   const link = member && (await prisma.familyMember.findFirst({ where: { memberId: member.id } }));
   const rows = member ? await receipts(temple, { OR: [{ memberId: member.id }, ...(link ? [{ sandha: { familyId: link.familyId } }] : [])] }) : [];
   return {
-    columns: [DATE, RECEIPT, col('category', 'Towards', 'வகை'), col('method', 'Method', 'முறை'), AMOUNT],
-    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, category: words(r.category), method: words(r.method), amount: r.amount })),
+    columns: [DATE, RECEIPT, col('category', 'Towards', 'வகை'), col('method', 'Method', 'முறை'), REFERENCE, AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, category: words(r.category), method: words(r.method), reference: r.reference, amount: r.amount })),
     totals: withTotal(rows, 'amount'),
     subtitle: member?.name,
   };
@@ -58,9 +61,17 @@ async function memberHistory(temple, q) {
 
 async function pendingSandha(temple) {
   const rows = await listSubscriptions({ temple }, { pendingOnly: true });
+  const ids = (key) => rows.map((r) => r[key]).filter(Boolean);
+  const pick = { select: { id: true, phone: true } };
+  const [members, families, users] = await Promise.all([
+    prisma.member.findMany({ where: { templeId: temple.id, id: { in: ids('memberId') } }, ...pick }),
+    prisma.family.findMany({ where: { templeId: temple.id, id: { in: ids('familyId') } }, ...pick }),
+    prisma.user.findMany({ where: { id: { in: ids('collectorId') } }, select: { id: true, fullName: true } }),
+  ]);
+  const phoneOf = (r) => [...members, ...families].find((p) => p.id === (r.memberId ?? r.familyId))?.phone;
   return {
-    columns: [col('payerCode', 'Code', 'குறியீடு'), NAME, col('plan', 'Plan', 'திட்டம்'), col('paid', 'Paid', 'செலுத்தியது', true), col('due', 'Due', 'நிலுவை', true)],
-    rows: rows.map((r) => ({ payerCode: r.payerCode, name: r.payerName, plan: r.name, paid: r.paid, due: r.due })),
+    columns: [col('payerCode', 'Code', 'குறியீடு'), NAME, PHONE, col('collector', 'Collector', 'வசூலிப்பவர்'), col('day', 'Collection day', 'வசூல் நாள்'), col('plan', 'Plan', 'திட்டம்'), col('paid', 'Paid', 'செலுத்தியது', true), col('due', 'Due', 'நிலுவை', true)],
+    rows: rows.map((r) => ({ payerCode: r.payerCode, phone: phoneOf(r), collector: users.find((u) => u.id === r.collectorId)?.fullName, day: r.collectionDay, name: r.payerName, plan: r.name, paid: r.paid, due: r.due })),
     totals: withTotal(rows, 'paid', 'due'),
   };
 }
@@ -73,8 +84,8 @@ async function donations(temple, q) {
     take: 10000,
   });
   return {
-    columns: [DATE, RECEIPT, NAME, col('category', 'Fund', 'நிதி'), AMOUNT],
-    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, name: r.payerName, category: r.donation?.fund.name, amount: r.amount })),
+    columns: [DATE, RECEIPT, NAME, PHONE, col('inNameOf', 'In the name of', 'யார் பெயரில்'), col('category', 'Fund', 'நிதி'), col('method', 'Method', 'முறை'), REFERENCE, AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), receiptNo: r.receiptNo, name: r.payerName, phone: r.donation?.donorPhone, inNameOf: r.inNameOf, category: r.donation?.fund.name, method: words(r.method), reference: r.reference, amount: r.amount })),
     totals: withTotal(rows, 'amount'),
   };
 }
@@ -90,8 +101,8 @@ const approved = (temple, q) =>
 async function expenses(temple, q) {
   const rows = await approved(temple, q);
   return {
-    columns: [DATE, col('refNo', 'Ref', 'எண்'), col('category', 'Category', 'வகை'), NAME, col('description', 'Description', 'விவரம்'), STATUS, AMOUNT],
-    rows: rows.map((r) => ({ date: fromDate(r.date), refNo: r.refNo, category: r.category.name, name: r.payeeName, description: r.description, status: r.status, amount: r.amount })),
+    columns: [DATE, col('refNo', 'Ref', 'எண்'), col('category', 'Category', 'வகை'), NAME, col('description', 'Description', 'விவரம்'), dateCol('dueDate', 'Due date', 'செலுத்த வேண்டிய நாள்'), STATUS, AMOUNT],
+    rows: rows.map((r) => ({ date: fromDate(r.date), refNo: r.refNo, category: r.category.name, name: r.payeeName, description: r.description, dueDate: fromDate(r.dueDate), status: r.status, amount: r.amount })),
     totals: withTotal(rows, 'amount'),
   };
 }
@@ -101,13 +112,13 @@ async function vendors(temple, q) {
   const out = list.map((v) => {
     const mine = rows.filter((r) => r.vendorId === v.id);
     return {
-      name: v.name, phone: v.phone, gstin: v.gstin, count: mine.length,
+      name: v.name, contact: v.contactPerson, service: v.serviceType, phone: v.phone, gstin: v.gstin, count: mine.length,
       paid: sum(mine.map((r) => r.paidAmount)),
       unpaid: sum(mine.map((r) => r.amount.minus(r.paidAmount))),
     };
   });
   return {
-    columns: [NAME, col('phone', 'Phone', 'தொலைபேசி'), col('gstin', 'GSTIN', 'GSTIN'), col('count', 'Bills', 'பட்டியல்கள்'), col('paid', 'Paid', 'செலுத்தியது', true), col('unpaid', 'Unpaid', 'நிலுவை', true)],
+    columns: [NAME, col('contact', 'Contact person', 'தொடர்பு நபர்'), col('service', 'Service', 'சேவை'), PHONE, col('gstin', 'GSTIN', 'GSTIN'), col('count', 'Bills', 'பட்டியல்கள்'), col('paid', 'Paid', 'செலுத்தியது', true), col('unpaid', 'Unpaid', 'நிலுவை', true)],
     rows: out,
     totals: withTotal(out, 'paid', 'unpaid'),
   };
@@ -116,9 +127,9 @@ async function vendors(temple, q) {
 async function festivals(temple) {
   const list = await prisma.festival.findMany({ where: { templeId: temple.id }, orderBy: { startDate: 'desc' } });
   const totals = await festivalTotals(temple.id, list.map((f) => f.id));
-  const rows = list.map((f) => ({ date: fromDate(f.startDate), name: f.name, status: f.status, ...totals.get(f.id) }));
+  const rows = list.map((f) => ({ date: fromDate(f.startDate), name: f.name, venue: f.venue, coordinator: f.coordinatorName, status: f.status, ...totals.get(f.id) }));
   return {
-    columns: [DATE, NAME, STATUS, col('income', 'Income', 'வருமானம்', true), col('expense', 'Spending', 'செலவு', true), col('balance', 'Balance', 'மீதி', true)],
+    columns: [DATE, NAME, col('venue', 'Venue', 'இடம்'), col('coordinator', 'Coordinator', 'ஒருங்கிணைப்பாளர்'), STATUS, col('income', 'Income', 'வருமானம்', true), col('expense', 'Spending', 'செலவு', true), col('balance', 'Balance', 'மீதி', true)],
     rows,
     totals: withTotal(rows, 'income', 'expense', 'balance'),
   };
@@ -134,7 +145,7 @@ export async function chitGroups(templeId) {
   return groups.map((g) => {
     const mine = dues.filter((d) => d.auction.groupId === g.id);
     return {
-      name: g.name, status: g.status,
+      code: g.code, name: g.name, foreman: g.foremanName, registration: g.registrationNumber, status: g.status,
       billed: sum(mine.map((d) => d.net)),
       collected: sum(mine.map((d) => d.paid)),
       outstanding: sum(mine.map((d) => d.net.minus(d.paid))),
@@ -146,7 +157,7 @@ export async function chitGroups(templeId) {
 async function chit(temple) {
   const rows = await chitGroups(temple.id);
   return {
-    columns: [NAME, STATUS, col('billed', 'Billed', 'கேட்புத் தொகை', true), col('collected', 'Collected', 'வசூல்', true), col('outstanding', 'Outstanding', 'நிலுவை', true), col('paidOut', 'Paid to members', 'உறுப்பினர்க்கு', true)],
+    columns: [col('code', 'Code', 'குறியீடு'), NAME, col('foreman', 'Foreman', 'பொறுப்பாளர்'), col('registration', 'Registration no', 'பதிவு எண்'), STATUS, col('billed', 'Billed', 'கேட்புத் தொகை', true), col('collected', 'Collected', 'வசூல்', true), col('outstanding', 'Outstanding', 'நிலுவை', true), col('paidOut', 'Paid to members', 'உறுப்பினர்க்கு', true)],
     rows,
     totals: withTotal(rows, 'billed', 'collected', 'outstanding', 'paidOut'),
   };
@@ -154,11 +165,11 @@ async function chit(temple) {
 
 async function budget(temple) {
   const view = await getBudget(temple);
-  const rows = view.lines.map((l) => ({ category: l.name, budget: l.budgeted, actual: l.actual, remaining: l.remaining }));
+  const rows = view.lines.map((l) => ({ category: l.name, lastYear: l.lastYear, budget: l.budgeted, actual: l.actual, remaining: l.remaining, note: l.note }));
   return {
-    columns: [col('category', 'Category', 'வகை'), col('budget', 'Budget', 'ஒதுக்கீடு', true), col('actual', 'Spent', 'செலவு', true), col('remaining', 'Remaining', 'மீதி', true)],
+    columns: [col('category', 'Category', 'வகை'), col('lastYear', 'Spent last year', 'கடந்த ஆண்டு செலவு', true), col('budget', 'Budget', 'ஒதுக்கீடு', true), col('actual', 'Spent', 'செலவு', true), col('remaining', 'Remaining', 'மீதி', true), col('note', 'Note', 'குறிப்பு')],
     rows,
-    totals: withTotal(rows, 'budget', 'actual', 'remaining'),
+    totals: withTotal(rows, 'lastYear', 'budget', 'actual', 'remaining'),
     subtitle: view.year.label,
   };
 }
@@ -187,7 +198,7 @@ async function festivalStatement(temple, q) {
 async function donors(temple) {
   const rows = await listDonors(temple.id);
   return {
-    columns: [NAME, col('phone', 'Phone', 'தொலைபேசி'), col('address', 'Address', 'முகவரி'), col('count', 'Gifts', 'நன்கொடைகள்'), col('last', 'Last gift', 'கடைசி'), col('amount', 'Total', 'மொத்தம்', true)],
+    columns: [NAME, col('memberCode', 'Member code', 'உறுப்பினர் எண்'), PHONE, col('email', 'Email', 'மின்னஞ்சல்'), col('address', 'Address', 'முகவரி'), col('count', 'Gifts', 'நன்கொடைகள்'), dateCol('last', 'Last gift', 'கடைசி'), col('amount', 'Total', 'மொத்தம்', true)],
     rows,
     totals: withTotal(rows, 'amount'),
   };

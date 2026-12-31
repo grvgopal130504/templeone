@@ -12,6 +12,7 @@ import { api } from '@/services/api';
 import { todayIST } from '@/utils/date';
 import { formatDate, formatINR } from '@/utils/format';
 import { groupSchema, schemeSchema } from '@/validations/chit';
+import { groupDetailFields } from '@/modules/chitFields';
 
 function Groups({ temple, can }) {
   const { t } = usePreferences();
@@ -26,7 +27,7 @@ function Groups({ temple, can }) {
       <Loaded state={list}>
         {(rows) => (
           <DataTable rows={rows} columns={[
-            ['chit.group', (r) => <Link className="underline" to={`/chit/${r.id}`}>{r.code} - {r.name}</Link>],
+            ['chit.group', (r) => <><Link className="underline" to={`/chit/${r.id}`}>{r.code} - {r.name}</Link><span className="block text-muted">{[r.foremanName, r.registrationNumber].filter(Boolean).join(' · ')}</span></>],
             ['chit.value', (r) => formatINR(r.chitValue)],
             ['chit.filled', (r) => `${r.filled} / ${r.tickets}`],
             ['chit.months', (r) => `${r.monthsDone} / ${r.tickets}`],
@@ -39,10 +40,11 @@ function Groups({ temple, can }) {
         <FormDialog title="chit.addGroup" onClose={() => setAdding(false)} schema={groupSchema} values={{ startDate: todayIST() }}
           onSubmit={async (values) => { await api.post(`${base}/groups`, values); setAdding(false); list.reload(); }}
           fields={[
-            { name: 'schemeId', label: 'chit.scheme', options: active.map((s) => [s.id, s.name]), wide: true },
-            { name: 'code', label: 'chit.code' },
-            { name: 'name', label: 'chit.groupName' },
-            { name: 'startDate', label: 'plan.start', type: 'date' },
+            { name: 'schemeId', label: 'chit.scheme', options: active.map((s) => [s.id, s.name]), wide: true, required: true },
+            { name: 'code', label: 'chit.code', required: true },
+            { name: 'name', label: 'chit.groupName', required: true },
+            { name: 'startDate', label: 'plan.start', type: 'date', required: true },
+            ...groupDetailFields,
           ]}
         />
       )}
@@ -81,11 +83,11 @@ function Schemes({ temple, can }) {
         <FormDialog title="chit.addScheme" onClose={() => setAdding(false)} schema={schemeSchema}
           onSubmit={async (values) => { await api.post(base, values); setAdding(false); list.reload(); }}
           fields={[
-            { name: 'name', label: 'chit.scheme', wide: true },
-            { name: 'chitValue', label: 'chit.value' },
-            { name: 'tickets', label: 'chit.tickets', type: 'number' },
-            { name: 'commissionPercent', label: 'chit.commissionPercent' },
-            { name: 'maxDiscountPercent', label: 'chit.maxDiscountPercent' },
+            { name: 'name', label: 'chit.scheme', wide: true, required: true },
+            { name: 'chitValue', label: 'chit.value', required: true },
+            { name: 'tickets', label: 'chit.tickets', type: 'number', required: true },
+            { name: 'commissionPercent', label: 'chit.commissionPercent', required: true },
+            { name: 'maxDiscountPercent', label: 'chit.maxDiscountPercent', required: true },
             { name: 'dividendMethod', label: 'chit.dividend', options: ['CURRENT', 'NEXT', 'ACCUMULATE'].map((m) => [m, t(`dividend.${m}`)]) },
             { name: 'roundingUnit', label: 'chit.rounding', options: ['1', '10', '0.01'].map((u) => [u, `₹${u}`]) },
           ]}

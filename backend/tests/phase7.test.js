@@ -128,3 +128,44 @@ describe('year closing', () => {
     expect((await post('treasurer', `/vouchers/${late.id}/approve`)).body.error.code).toBe('YEAR_CLOSED');
   });
 });
+
+describe('account details', () => {
+  it('describes accounts and switches off only unused ones the temple added', async () => {
+    const account = await ok(post('treasurer', '/accounts', { code: '5999', name: 'Old head', type: 'EXPENSE', description: 'No longer used' }));
+    const patch = (id, body) => call('treasurer', 'patch', at(`/accounts/${id}`), body);
+    const list = async () => ok(get('treasurer', '/accounts'));
+    const system = (await list()).find((a) => a.isSystem);
+    expect((await patch(system.id, { name: system.name, isActive: false })).status).toBe(409);
+    await ok(patch(account.id, { name: 'Old head', isActive: false }));
+    expect((await list()).find((a) => a.id === account.id)).toMatchObject({ description: 'No longer used', isActive: false, isSystem: false });
+    const cash = (await list()).find((a) => a.code === system.code);
+    const refused = await post('treasurer', '/vouchers', { type: 'JOURNAL', date: DAY, narration: 'x', lines: [{ accountId: account.id, debit: '10' }, { accountId: cash.id, credit: '10' }] });
+    expect(refused.body.error?.details?.[0]?.message ?? JSON.stringify(refused.body)).toMatch(/inactive/);
+    await ok(patch(account.id, { name: 'Old head', isActive: true }));
+  });
+});
+
+describe('voucher details', () => {
+  it('keeps the party and reference, names who acted and freezes them once posted', async () => {
+    const lines = [{ accountId: id('Indian Bank'), debit: '10' }, { accountId: id('Cash in Hand'), credit: '10' }];
+    const v = await approved({ ...voucher('CONTRA', lines), partyName: 'Cashier', referenceNo: 'SLIP-7', referenceDate: DAY });
+    const row = (await ok(get('accountant', '/vouchers'))).find((x) => x.id === v.id);
+    expect(row).toMatchObject({ partyName: 'Cashier', referenceNo: 'SLIP-7', referenceDate: DAY });
+    expect(row.enteredBy).toBeTruthy();
+    expect(row.approvedByName).toBeTruthy();
+    await expect(prisma.voucher.update({ where: { id: v.id }, data: { referenceNo: 'x' } })).rejects.toThrow();
+  });
+});
+
+describe('reconciliation details', () => {
+  it('shows each entry reference and keeps who matched the statement and what was open', async () => {
+    const v = await approved({ ...voucher('CONTRA', [{ accountId: id('Indian Bank'), debit: '25' }, { accountId: id('Cash in Hand'), credit: '25' }]), referenceNo: 'SLIP-25' });
+    const at7 = `/reconciliation?bankAccountId=${bank.id}`;
+    let r = await ok(get('accountant', at7));
+    expect(r.lines.find((l) => l.narration.startsWith(v.voucherNo)).reference).toBe('SLIP-25');
+    await ok(post('accountant', '/reconciliation', { bankAccountId: bank.id, date: DAY, statementBalance: Number(r.expected).toFixed(2), statementRef: 'P-4', remarks: 'ok' }));
+    const [saved] = (await ok(get('accountant', at7))).history.filter((h) => h.statementRef === 'P-4');
+    expect(saved).toMatchObject({ remarks: 'ok', notCredited: r.notCredited, notPresented: r.notPresented });
+    expect(saved.reconciledBy).toBeTruthy();
+  });
+});

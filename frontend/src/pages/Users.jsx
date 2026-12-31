@@ -10,7 +10,7 @@ import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
 import { formatDateTime } from '@/utils/format';
 import FormDialog from '@/components/FormDialog';
-import { userSchema } from '@/validations/records';
+import { userEditSchema, userSchema } from '@/validations/records';
 
 function Accounts({ user }) {
   const { t } = usePreferences();
@@ -19,6 +19,7 @@ function Accounts({ user }) {
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState(null);
   const [resetting, setResetting] = useState(null);
+  const [editing, setEditing] = useState(null);
   const superAdmin = user.roles.includes('SUPER_ADMIN');
 
   const create = async (values) => {
@@ -45,13 +46,15 @@ function Accounts({ user }) {
       <Loaded state={list}>
         {(rows) => (
           <DataTable rows={rows} columns={[
-            ['user.fullName', (r) => <>{r.fullName}<span className="block text-muted">{r.roles.map((x) => t(`role.${x}`)).join(', ')}</span></>],
-            ['field.email', (r) => r.email],
+            ['user.fullName', (r) => <>{r.fullName}<span className="block text-muted">{[r.designation, ...r.roles.map((x) => t(`role.${x}`))].filter(Boolean).join(' · ')}</span></>],
+            ['field.email', (r) => <>{r.email}<span className="block text-muted">{r.phone}</span></>],
             ['temple.organisation', (r) => r.organisation?.name],
+            ['user.temples', (r) => r.temples.map((a) => <span key={`${a.name}${a.role}`} className="block">{a.name} <span className="text-muted">({t(`role.${a.role}`)})</span></span>)],
             ['user.lastLogin', (r) => (r.lastLoginAt ? formatDateTime(r.lastLoginAt) : '—')],
-            ['common.status', (r) => t(r.isActive ? 'common.active' : 'common.inactive')],
+            ['common.status', (r) => <>{t(r.isActive ? 'common.active' : 'common.inactive')}<span className="block text-muted">{[r.locked && t('user.locked'), r.mustChangePassword && t('user.mustChange')].filter(Boolean).join(' · ')}</span></>],
             ['common.actions', (r) => mayChange(r) && (
               <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
                 <Button variant="ghost" onClick={() => setChanging(r)}>{t(r.isActive ? 'common.deactivate' : 'common.activate')}</Button>
                 <Button variant="ghost" onClick={() => setResetting(r)}>{t('user.resetPassword')}</Button>
               </div>
@@ -63,15 +66,23 @@ function Accounts({ user }) {
         <Modal title={t('user.add')} onClose={() => setAdding(false)}>
           <RecordForm
             fields={[
-              { name: 'organisationId', label: 'temple.organisation', options: organisations.data.map((o) => [o.id, o.name]), wide: true },
-              { name: 'fullName', label: 'user.fullName' },
-              { name: 'email', label: 'field.email', type: 'email' },
-              { name: 'password', label: 'user.tempPassword', type: 'password' },
+              { name: 'organisationId', label: 'temple.organisation', options: organisations.data.map((o) => [o.id, o.name]), wide: true, required: true },
+              { name: 'fullName', label: 'user.fullName', required: true },
+              { name: 'email', label: 'field.email', type: 'email', required: true },
+              { name: 'password', label: 'user.tempPassword', type: 'password', required: true },
+              { name: 'phone', label: 'field.phone', type: 'tel' },
+              { name: 'designation', label: 'user.designation' },
               ...(superAdmin ? [{ name: 'orgAdmin', label: 'user.orgAdmin', type: 'checkbox' }] : []),
             ]}
             schema={userSchema} onSubmit={create} onCancel={() => setAdding(false)}
           />
         </Modal>
+      )}
+      {editing && (
+        <FormDialog title="user.edit" onClose={() => setEditing(null)} schema={userEditSchema}
+          values={{ fullName: editing.fullName, phone: editing.phone ?? '', designation: editing.designation ?? '' }}
+          fields={[{ name: 'fullName', label: 'user.fullName', required: true, wide: true }, { name: 'phone', label: 'field.phone', type: 'tel' }, { name: 'designation', label: 'user.designation' }]}
+          onSubmit={async (values) => { await api.patch(`/users/${editing.id}`, values); setEditing(null); list.reload(); }} />
       )}
       {resetting && (
         <FormDialog title="user.resetPassword" onClose={() => setResetting(null)} schema={userSchema.pick({ password: true })}

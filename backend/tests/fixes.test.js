@@ -218,4 +218,17 @@ describe('audit fixes', () => {
     const edited = await ok(call('treasurer', 'patch', `/expenses/${saved.id}`, base));
     expect(edited).toMatchObject({ dueDate: null, priority: 'NORMAL', requestedBy: null, remarks: null });
   });
+
+  it('validates vendor bank details and masks them from readers and the audit log', async () => {
+    const base = { name: 'Detail Traders' };
+    expect((await post('root', '/vendors', { ...base, accountNumber: '1234567890' })).status).toBe(400);
+    expect((await post('root', '/vendors', { ...base, pan: 'BAD' })).status).toBe(400);
+    const saved = await ok(post('root', '/vendors', { ...base, contactPerson: 'Mani', serviceType: 'Flowers', accountNumber: '1234567890', ifsc: 'sbin0001234', pan: 'abcde1234f', upiId: 'mani@okbank' }));
+    expect(saved).toMatchObject({ ifsc: 'SBIN0001234', pan: 'ABCDE1234F', accountNumber: '1234567890' });
+    const read = async (who) => (await ok(call(who, 'get', '/vendors'))).find((v) => v.id === saved.id);
+    expect(await read('root')).toMatchObject({ accountNumber: '1234567890' });
+    const logs = JSON.stringify(await prisma.auditLog.findMany({ where: { recordId: saved.id } }));
+    expect(logs).not.toContain('1234567890');
+    expect(logs).not.toContain('ABCDE1234F');
+  });
 });

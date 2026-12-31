@@ -27,6 +27,8 @@ export function chitRoutes(t) {
   act('get', '/chit/groups', 'chit:read', null, (req) => chit.listGroups(req.temple.id));
   act('post', '/chit/groups', 'chit:manage', v.groupSchema, chit.createGroup);
   act('get', '/chit/groups/:id', 'chit:read', null, (req) => chit.getGroup(req.temple, rid(req)));
+  act('patch', '/chit/groups/:id', 'chit:manage', v.groupUpdateSchema, (req) => chit.updateGroup(req, rid(req)));
+  act('patch', '/chit/tickets/:id', 'chit:manage', v.nomineeSchema, (req) => chit.setNominee(req, rid(req)));
   act('post', '/chit/groups/:id/tickets', 'chit:manage', v.ticketSchema, (req) => chit.addTicket(req, rid(req)));
   act('delete', '/chit/tickets/:id', 'chit:manage', null, (req) => chit.removeTicket(req, rid(req)));
   act('post', '/chit/groups/:id/activate', 'chit:manage', null, (req) => chit.setGroupStatus(req, rid(req), 'ACTIVE'));

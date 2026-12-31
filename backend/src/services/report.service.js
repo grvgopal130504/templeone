@@ -4,6 +4,7 @@ import { fromDate, notFoundError, toDate } from '../utils/data.js';
 import { sum, today, ZERO } from '../utils/money.js';
 import { MORE_REPORTS } from './report.more.js';
 import { yearFor , ensureLedgers } from './posting.service.js';
+import { referencesOf } from './ledger.service.js';
 
 // Every report is { columns, rows, totals }, so the screen and the exports are written once.
 
@@ -38,7 +39,7 @@ export async function ledger(temple, account, from, to) {
     prisma.journalEntryLine.aggregate({ where: where({ lt: toDate(from) }), _sum: { debit: true, credit: true } }),
     prisma.journalEntryLine.findMany({
       where: where({ gte: toDate(from), lte: toDate(to) }),
-      include: { entry: { select: { date: true, narration: true, entryNo: true, postedAt: true } } },
+      include: { entry: { select: { date: true, narration: true, entryNo: true, postedAt: true, sourceType: true, sourceId: true } } },
       orderBy: [{ entry: { date: 'asc' } }, { entry: { postedAt: 'asc' } }],
       take: 5000,
     }),
@@ -46,12 +47,13 @@ export async function ledger(temple, account, from, to) {
   const signed = (debit, credit) => (debitSide(account.type) ? debit.minus(credit) : credit.minus(debit));
   let balance = signed(before._sum.debit ?? ZERO, before._sum.credit ?? ZERO);
   const rows = [{ date: from, narration: 'Opening balance', debit: ZERO, credit: ZERO, balance }];
+  const references = await referencesOf(temple.id, lines.map((l) => l.entry));
   for (const l of lines) {
     balance = balance.plus(signed(l.debit, l.credit));
-    rows.push({ date: fromDate(l.entry.date), narration: l.entry.narration, debit: l.debit, credit: l.credit, balance });
+    rows.push({ date: fromDate(l.entry.date), narration: l.entry.narration, reference: references.get(l.entry.sourceId), debit: l.debit, credit: l.credit, balance });
   }
   return {
-    columns: [DATE, col('narration', 'Narration', 'விவரம்'), DEBIT, CREDIT, BALANCE],
+    columns: [DATE, col('narration', 'Narration', 'விவரம்'), col('reference', 'Cheque / UPI / bill no', 'காசோலை / UPI / பில் எண்'), DEBIT, CREDIT, BALANCE],
     rows,
     totals: { ...total(rows, ['debit', 'credit']), balance },
     subtitle: account.name,

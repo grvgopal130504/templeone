@@ -81,3 +81,17 @@ describe('reports and dashboard', () => {
     expect((await ok(get('agent', '/reports'))).map((r) => r.key)).toEqual(['festivals']);
   });
 });
+
+describe('report details', () => {
+  it('carries the new columns without changing totals', async () => {
+    const keys = async (path) => (await ok(get('treasurer', path))).columns.map((c) => c.key);
+    expect(await keys('/reports/donations')).toEqual(expect.arrayContaining(['phone', 'inNameOf', 'method', 'reference']));
+    expect(await keys('/reports/cash-book')).toContain('reference');
+    expect(await keys('/reports/donors')).toEqual(expect.arrayContaining(['memberCode', 'email']));
+    expect(await keys('/reports/pending-sandha')).toEqual(expect.arrayContaining(['collector', 'day']));
+    expect(await keys('/reports/expenses')).toContain('dueDate');
+    const donations = await ok(get('treasurer', '/reports/donations'));
+    expect(donations.rows[0]).toMatchObject({ method: 'Cash', amount: '750' });
+    expect(donations.totals.amount).toBe('750');
+  });
+});

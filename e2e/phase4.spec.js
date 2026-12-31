@@ -21,7 +21,9 @@ async function setUp(request) {
     // New accounts must replace their temporary password before they can be used.
     const first = await request.post('/api/v1/auth/login', { data: { email: users[key], password: PASSWORD } });
     const headers = { Authorization: `Bearer ${(await first.json()).data.accessToken}` };
-    await request.post('/api/v1/auth/change-password', { headers, data: { currentPassword: PASSWORD, password: PASSWORD } });
+    // The new password must differ, so change away and back to keep one password for the test.
+    const away = await request.post('/api/v1/auth/change-password', { headers: headers, data: { currentPassword: PASSWORD, password: `${PASSWORD}-new` } });
+    await request.post('/api/v1/auth/change-password', { headers: { Authorization: `Bearer ${(await away.json()).data.accessToken}` }, data: { currentPassword: `${PASSWORD}-new`, password: PASSWORD } });
   }
   return users;
 }

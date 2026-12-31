@@ -29,6 +29,7 @@ async function via(req, model, id, include, work) {
 }
 
 // ---- schemes and groups ----
+const groupView = (g) => ({ ...g, startDate: fromDate(g.startDate), registrationDate: fromDate(g.registrationDate) });
 export const listSchemes = (templeId) => prisma.chitScheme.findMany({ where: { templeId }, orderBy: { name: 'asc' } });
 
 export async function createScheme(req) {
@@ -58,29 +59,47 @@ export async function listGroups(templeId) {
     include: { _count: { select: { members: true } }, auctions: { where: { status: 'CLOSED' }, select: { id: true } } },
     orderBy: { createdAt: 'desc' },
   });
-  return rows.map(({ _count, auctions, ...g }) => ({ ...g, startDate: fromDate(g.startDate), filled: _count.members, monthsDone: auctions.length }));
+  return rows.map(({ _count, auctions, ...g }) => ({ ...groupView(g), filled: _count.members, monthsDone: auctions.length }));
 }
 
 export async function createGroup(req) {
-  const { schemeId, code, name, startDate } = req.body;
+  const { schemeId, code, name, startDate, registrationDate, ...details } = req.body;
   try {
     return await prisma.$transaction(async (tx) => {
       const s = await tx.chitScheme.findFirst({ where: { id: schemeId, templeId: req.temple.id, isActive: true } });
       if (!s) throw invalid('schemeId', 'Choose an active scheme');
       const group = await tx.chitGroup.create({
         data: {
+          ...details, registrationDate: toDate(registrationDate),
           templeId: req.temple.id, schemeId, code, name, startDate: toDate(startDate),
           chitValue: s.chitValue, tickets: s.tickets, commissionPercent: s.commissionPercent,
           maxDiscountPercent: s.maxDiscountPercent, dividendMethod: s.dividendMethod, roundingUnit: s.roundingUnit,
         },
       });
       await record(tx, req, 'chit_group.create', 'chit_group', group.id, null, group);
-      return group;
+      return groupView(group);
     });
   } catch (error) {
     throw error.code === 'P2002' ? fail('That code is already in use', 'CONFLICT') : error;
   }
 }
+
+export const updateGroup = (req, id) =>
+  inGroup(req, id, async (tx, group) => {
+    if (group.status === 'CANCELLED') throw fail('A cancelled group cannot be changed');
+    const { registrationDate, ...data } = req.body;
+    const after = await tx.chitGroup.update({ where: { id }, data: { ...data, registrationDate: toDate(registrationDate) } });
+    await record(tx, req, 'chit_group.update', 'chit_group', id, group, after);
+    return groupView(after);
+  });
+
+/** Who receives the ticket holder's dues if something happens to them. Changes no money. */
+export const setNominee = (req, ticketId) =>
+  via(req, 'chitMember', ticketId, undefined, async (tx, _group, before) => {
+    const after = await tx.chitMember.update({ where: { id: ticketId }, data: req.body });
+    await record(tx, req, 'chit_member.nominee', 'chit_member', ticketId, before, after);
+    return after;
+  });
 
 export const addTicket = (req, groupId) =>
   inGroup(req, groupId, async (tx, group) => {
@@ -380,6 +399,7 @@ export async function getGroup(temple, id) {
     const paid = sum(t.dues.map((d) => d.paid));
     return {
       id: t.id, ticketNo: t.ticketNo, memberId: t.memberId, name: t.member.name, memberCode: t.member.memberCode,
+      nomineeName: t.nomineeName, nomineeRelation: t.nomineeRelation, nomineePhone: t.nomineePhone,
       wonMonth: t.wins[0]?.month ?? null, due: net, paid, outstanding: net.minus(paid),
       dividends: sum(t.dues.map((d) => d.share)), toSettle: credit(t.dues),
     };
@@ -387,8 +407,7 @@ export async function getGroup(temple, id) {
   const ticketNo = new Map(tickets.map((t) => [t.id, t.ticketNo]));
   const flat = (key) => members.flatMap((t) => t[key].map((row) => ({ ...paymentView(row), ticketNo: t.ticketNo, name: t.member.name })));
   return {
-    ...g,
-    startDate: fromDate(g.startDate),
+    ...groupView(g),
     instalment: instalmentOf(g),
     commission: commissionOf(g),
     maxDiscount: maxDiscountOf(g),

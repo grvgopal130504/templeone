@@ -10,6 +10,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useFetch } from '@/hooks/useFetch';
 import { api, errorKey } from '@/services/api';
 import { formatDate, formatINR } from '@/utils/format';
+import { festivalFields } from '@/modules/festivalFields';
 import { festivalSchema, reasonSchema, sponsorSchema, volunteerSchema } from '@/validations/festivals';
 
 function Budget({ base, festival, manage, onSaved }) {
@@ -88,6 +89,15 @@ function Detail({ temple, can }) {
             </PageHeader>
             {error && <Alert>{t(error)}</Alert>}
             <p className="text-sm text-muted">{formatDate(f.startDate)} – {formatDate(f.endDate)}{f.notes && ` · ${f.notes}`}</p>
+            <p className="text-sm">
+              {[
+                f.venue && `${t('fest.venue')}: ${f.venue}`,
+                f.coordinatorName && `${t('fest.coordinator')}: ${f.coordinatorName}`,
+                f.coordinatorPhone,
+                f.expectedDevotees && `${t('fest.devotees')}: ${f.expectedDevotees}`,
+                f.permissionNumber && `${t('fest.permission')}: ${f.permissionNumber}`,
+              ].filter(Boolean).join(' · ')}
+            </p>
             <div className="grid gap-3 sm:grid-cols-3">
               {[['fest.income', f.income], ['fest.expense', f.expense], ['acc.balance', f.balance]].map(([label, value]) => (
                 <Card key={label}><p className="text-sm text-muted">{t(label)}</p><p className="text-xl font-semibold">{formatINR(value)}</p></Card>
@@ -95,13 +105,13 @@ function Detail({ temple, can }) {
             </div>
             {dialog?.edit && (
               <FormDialog title="fest.edit" onClose={() => setDialog(null)} schema={festivalSchema}
-                values={{ name: f.name, nameTa: f.nameTa ?? '', startDate: f.startDate, endDate: f.endDate, notes: f.notes ?? '' }}
-                fields={[{ name: 'name', label: 'fest.festival' }, { name: 'nameTa', label: 'temple.nameTa' }, { name: 'startDate', label: 'plan.start', type: 'date' }, { name: 'endDate', label: 'plan.end', type: 'date' }, { name: 'notes', label: 'fest.notes', wide: true }]}
+                values={Object.fromEntries(festivalFields.map(({ name }) => [name, String(f[name] ?? '')]))}
+                fields={festivalFields}
                 onSubmit={async (values) => { await api.patch(base, values); done(); }} />
             )}
             <Budget base={base} festival={f} manage={manage} onSaved={state.reload} />
             {people('fest.sponsors', 'fest.addSponsor', f.sponsors, 'sponsors', [
-              ['member.name', (s) => s.name],
+              ['member.name', (s) => <>{s.name}<span className="block text-muted">{[s.item, s.notes].filter(Boolean).join(' · ')}</span></>],
               ['field.phone', (s) => s.phone],
               ['fest.pledged', (s) => formatINR(s.pledged)],
               ['fund.received', (s) => formatINR(s.received)],
@@ -110,10 +120,11 @@ function Detail({ temple, can }) {
               ['member.name', (v) => v.name],
               ['field.phone', (v) => v.phone],
               ['fest.duty', (v) => v.duty],
+              ['fest.shift', (v) => v.shift],
             ])}
             <section className="space-y-2">
               <h2 className="font-semibold">{t('fest.events')}</h2>
-              <DataTable rows={f.events} columns={[['pay.date', (e) => formatDate(e.date)], ['fest.time', (e) => e.startTime], ['fest.event', (e) => e.name], ['fest.venue', (e) => e.venue]]} />
+              <DataTable rows={f.events} columns={[['pay.date', (e) => formatDate(e.date)], ['fest.time', (e) => e.startTime], ['fest.event', (e) => e.name], ['fest.venue', (e) => e.venue], ['fest.inCharge', (e) => e.inCharge]]} />
             </section>
             <section className="space-y-2">
               <h2 className="font-semibold">{t('col.receipts')}</h2>
@@ -127,11 +138,11 @@ function Detail({ temple, can }) {
                 schema={dialog.add === 'sponsors' ? sponsorSchema : volunteerSchema}
                 onSubmit={async (values) => { await api.post(`${base}/${dialog.add}`, values); done(); }}
                 fields={[
-                  { name: 'name', label: 'member.name' },
+                  { name: 'name', label: 'member.name', required: true },
                   { name: 'phone', label: 'field.phone' },
                   ...(dialog.add === 'sponsors'
-                    ? [{ name: 'pledged', label: 'fest.pledged' }, { name: 'notes', label: 'fest.notes' }]
-                    : [{ name: 'duty', label: 'fest.duty', wide: true }]),
+                    ? [{ name: 'pledged', label: 'fest.pledged', required: true }, { name: 'item', label: 'fest.item' }, { name: 'notes', label: 'fest.notes' }]
+                    : [{ name: 'duty', label: 'fest.duty', required: true }, { name: 'shift', label: 'fest.shift' }]),
                 ]}
               />
             )}

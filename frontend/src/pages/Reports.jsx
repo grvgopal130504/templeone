@@ -1,108 +1,66 @@
-import { useState } from 'react';
-import MemberPicker from '@/components/MemberPicker';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { Loaded, PageHeader } from '@/components/Page';
 import RequireTemple from '@/components/RequireTemple';
-import { Alert, Button, Card, Field } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { usePreferences } from '@/context/PreferencesContext';
-import { download, errorKey } from '@/services/api';
 import { useFetch } from '@/hooks/useFetch';
-import { formatDate, formatINR } from '@/utils/format';
+import { GROUPS, iconFor } from '@/modules/reports/config';
+import ReportView from '@/modules/reports/ReportView';
 
-function Result({ base, reportKey, params }) {
+/** One card for each report this person may open, grouped like the main menu. */
+function Menu({ reports }) {
   const { t, lang } = usePreferences();
-  const state = useFetch(`${base}/reports/${reportKey}`, params);
-  const show = (column, value) => {
-    if (value === undefined || value === null || value === '') return '';
-    if (column.money) return formatINR(value);
-    return column.key === 'date' ? formatDate(value) : value;
-  };
-  return (
-    <Loaded state={state}>
-      {({ columns, rows, totals }) => (
-        <Card className="overflow-x-auto">
-          {rows.length === 0 ? (
-            <p className="text-sm text-muted">{t('common.noRecords')}</p>
-          ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="text-muted">
-                <tr>{columns.map((c) => <th key={c.key} className={`py-2 pr-4 font-medium ${c.money ? 'text-right' : ''}`}>{lang === 'ta' ? c.labelTa : c.label}</th>)}</tr>
-              </thead>
-              <tbody>
-                {rows.map((row, i) => (
-                  <tr key={i} className="border-t border-line align-top">
-                    {columns.map((c) => <td key={c.key} className={`py-2 pr-4 ${c.money ? 'text-right' : ''}`}>{show(c, row[c.key])}</td>)}
-                  </tr>
-                ))}
-                {Object.keys(totals).length > 0 && (
-                  <tr className="border-t-2 border-line font-semibold">
-                    {columns.map((c, i) => <td key={c.key} className={`py-2 pr-4 ${c.money ? 'text-right' : ''}`}>{i === 0 && totals[c.key] === undefined ? t('rep.total') : show(c, totals[c.key])}</td>)}
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          )}
-        </Card>
-      )}
-    </Loaded>
-  );
+  const grouped = new Set(GROUPS.flatMap((g) => Object.keys(g.reports)));
+  const sections = [
+    ...GROUPS.map((g) => [g.key, Object.keys(g.reports).map((k) => reports.find((r) => r.key === k)).filter(Boolean)]),
+    ['rep.group.other', reports.filter((r) => !grouped.has(r.key))],
+  ].filter(([, list]) => list.length);
+
+  return sections.map(([key, list]) => (
+    <section key={key} className="space-y-2">
+      <h2 className="text-xs font-semibold tracking-wider text-muted uppercase">{t(key)}</h2>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {list.map((r) => {
+          const Icon = iconFor(r.key);
+          return (
+            <li key={r.key}>
+              <Link to={`/reports?report=${r.key}`} className="group block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-brand-500">
+                <Card className="flex h-full items-start gap-3 transition group-hover:-translate-y-0.5 group-hover:border-brand-500">
+                  <span className="rounded-xl bg-brand-50 p-2.5 text-brand-700"><Icon size={20} aria-hidden /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{lang === 'ta' ? r.titleTa : r.title}</span>
+                    <span className="block text-sm text-muted">{t(`rep.about.${r.key}`)}</span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden className="shrink-0 self-center text-muted" />
+                </Card>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ));
 }
 
-const needs = { accountId: 'acc.account', bankAccountId: 'pay.bank', memberId: 'member.name', festivalId: 'fest.festival' };
-
 function Screen({ temple }) {
-  const { t, lang } = usePreferences();
-  const base = `/temples/${temple.id}`;
-  const list = useFetch(`${base}/reports`);
-  const [key, setKey] = useState('');
-  const [values, setValues] = useState({});
-  const report = list.data?.find((r) => r.key === key);
-  const wants = (p) => report?.params.includes(p);
-  const accounts = useFetch(wants('accountId') ? `${base}/accounts` : null);
-  const banks = useFetch(wants('bankAccountId') ? `${base}/bank-accounts` : null);
-  const festivals = useFetch(wants('festivalId') ? `${base}/festivals` : null);
-  const [member, setMember] = useState(null);
-  const set = (name) => (e) => setValues({ ...values, [name]: e.target.value });
-  const choices = {
-    accountId: (accounts.data ?? []).map((a) => [a.id, (lang === 'ta' && a.nameTa) || a.name]),
-    bankAccountId: (banks.data ?? []).filter((b) => !b.isChit).map((b) => [b.id, `${b.bankName} ${b.accountNumber}`]),
-    festivalId: (festivals.data ?? []).map((f) => [f.id, f.name]),
-  };
-  const params = Object.fromEntries((report?.params ?? []).map((p) => [p, values[p] || undefined]));
-  const [failed, setFailed] = useState(null);
-  const save = (format) =>
-    download(`${base}/reports/${key}`, `${key}.${format}`, { ...params, format }).then(() => setFailed(null)).catch((e) => setFailed(errorKey(e)));
-  const missing = Object.keys(needs).filter((p) => wants(p) && !values[p]);
-
+  const { t } = usePreferences();
+  const list = useFetch(`/temples/${temple.id}/reports`);
+  const [search] = useSearchParams();
+  const key = search.get('report');
   return (
-    <>
-      <PageHeader title={t('nav.reports')} />
-      <Loaded state={list}>
-        {(reports) => (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label={t('rep.report')} value={key} onChange={(e) => setKey(e.target.value)}
-              options={[['', t('common.select')], ...reports.map((r) => [r.key, lang === 'ta' ? r.titleTa : r.title])]} />
-            {wants('memberId') && (
-              <div>
-                <MemberPicker templeId={temple.id} label="member.choose" onPick={(m) => { setMember(m); setValues({ ...values, memberId: m.id }); }} />
-                {member && <p className="text-sm">{member.name} ({member.memberCode})</p>}
-              </div>
-            )}
-            {Object.entries(needs).map(([p, label]) => p !== 'memberId' && wants(p) && (
-              <Field key={p} label={t(label)} value={values[p] ?? ''} onChange={set(p)} options={[['', t('common.select')], ...choices[p]]} />
-            ))}
-            {wants('from') && <Field label={t('rep.from')} type="date" value={values.from ?? ''} onChange={set('from')} />}
-            {wants('to') && <Field label={t('rep.to')} type="date" value={values.to ?? ''} onChange={set('to')} />}
-          </div>
-        )}
-      </Loaded>
-      {report && !missing.length && (
-        <div className="flex flex-wrap gap-2">
-          {['pdf', 'xlsx', 'csv'].map((f) => <Button key={f} variant="outline" onClick={() => save(f)}>{t(`rep.${f}`)}</Button>)}
-        </div>
-      )}
-      {failed && <Alert>{t(failed)}</Alert>}
-      {report && (missing.length ? <Alert tone="success">{t('rep.choose')}</Alert> : <Result key={key} base={base} reportKey={key} params={params} />)}
-    </>
+    <Loaded state={list}>
+      {(reports) => {
+        const report = reports.find((r) => r.key === key);
+        // Keyed, so the filters of one report never carry into another.
+        return report ? <ReportView key={`${temple.id}-${report.key}`} temple={temple} report={report} /> : (
+          <>
+            <PageHeader title={t('nav.reports')} />
+            <Menu reports={reports} />
+          </>
+        );
+      }}
+    </Loaded>
   );
 }
 

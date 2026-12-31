@@ -5,7 +5,7 @@ import { today } from '../utils/money.js';
 
 const dmy = (iso) => String(iso).split('-').reverse().join('-');
 const blank = (v) => v === undefined || v === null || v === '';
-const raw = (column, value) => (blank(value) ? '' : column.key === 'date' ? dmy(value) : String(value));
+const raw = (column, value) => (blank(value) ? '' : column.key === 'date' || column.isDate ? dmy(value) : String(value));
 // The totals line carries a label in the first column.
 const totalRow = ({ columns, totals }) =>
   Object.keys(totals).length ? columns.map((c, i) => (totals[c.key] === undefined ? (i === 0 ? 'Total' : '') : totals[c.key])) : null;
@@ -34,15 +34,16 @@ export async function toXlsx(report, title) {
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
-export function toPdf(report, temple, title) {
+export function toPdf(report, temple, title, { from, to } = {}) {
   const { columns, rows } = report;
   const show = (c, v) => (blank(v) ? '' : c.money ? formatINR(v) : raw(c, v));
   const tr = (cells, tag = 'td') => `<tr>${columns.map((c, i) => `<${tag} style="text-align:${c.money ? 'right' : 'left'}">${e(cells[i])}</${tag}>`).join('')}</tr>`;
   const total = totalRow(report);
+  const period = from && to ? `${dmy(from)} to ${dmy(to)}` : from ? `From ${dmy(from)}` : to ? `Up to ${dmy(to)}` : '';
   return render(`
     <h1 style="font-size:16px;margin:0">${e(temple.name)}</h1>
     <h2 style="font-size:13px;margin:4px 0">${e(title)}${report.subtitle ? ` · ${e(report.subtitle)}` : ''}</h2>
-    <p style="margin:0 0 8px">Printed ${dmy(today())}</p>
+    <p style="margin:0 0 8px">${period && `Period: ${period} · `}Printed ${dmy(today())}</p>
     <style>table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:4px;vertical-align:top}thead{display:table-header-group}</style>
     <table><thead>${tr(columns.map((c) => `${c.label} / ${c.labelTa}`), 'th')}</thead><tbody>
     ${rows.map((r) => tr(columns.map((c) => show(c, r[c.key])))).join('')}

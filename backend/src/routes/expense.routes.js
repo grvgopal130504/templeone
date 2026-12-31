@@ -37,7 +37,7 @@ export function expenseRoutes(t) {
     });
   });
 
-  t.get('/vendors', can('expense:read'), async (req, res) => ok(res, await expenses.listVendors(req.temple.id)));
+  t.get('/vendors', can('expense:read'), async (req, res) => ok(res, await expenses.listVendors(req.temple.id, req.temple.permissions.includes('expense:configure'))));
   t.post('/vendors', can('expense:configure'), validate(v.vendorCreateSchema), async (req, res) => created(res, await expenses.saveLookup(req, 'vendor')));
   t.patch('/vendors/:id', can('expense:configure'), validate(v.vendorUpdateSchema), async (req, res) => ok(res, await expenses.saveLookup(req, 'vendor', rid(req))));
   t.get('/expense-categories', can('expense:read'), async (req, res) => ok(res, await expenses.listCategories(req.temple.id)));
@@ -70,5 +70,5 @@ export function expenseRoutes(t) {
 
   t.get('/budgets', can('budget:read'), async (req, res) => ok(res, await budgets.getBudget(req.temple, parseQuery(v.budgetQuery, req.query).date)));
   t.put('/budgets', can('budget:manage'), validate(v.budgetSchema), async (req, res) => ok(res, await budgets.saveBudget(req)));
-  t.post('/budgets/:id/approve', can('budget:approve'), async (req, res) => ok(res, await budgets.approveBudget(req, rid(req))));
+  t.post('/budgets/:id/approve', can('budget:approve'), validate(v.budgetApprovalSchema), async (req, res) => ok(res, await budgets.approveBudget(req, rid(req))));
 }

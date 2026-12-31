@@ -12,7 +12,8 @@ export async function accountBalances(templeId, book = 'TEMPLE') {
     const t = totals.find((x) => x.accountId === a.id)?._sum;
     const debitSide = a.type === 'ASSET' || a.type === 'EXPENSE';
     const balance = t ? (debitSide ? t.debit.minus(t.credit) : t.credit.minus(t.debit)) : '0';
-    return { id: a.id, code: a.code, name: a.name, nameTa: a.nameTa, type: a.type, debit: t?.debit ?? '0', credit: t?.credit ?? '0', balance };
+    return { id: a.id, code: a.code, name: a.name, nameTa: a.nameTa, type: a.type, description: a.description, isActive: a.isActive,
+      isSystem: !a.systemKey.startsWith('CUSTOM:'), debit: t?.debit ?? '0', credit: t?.credit ?? '0', balance };
   });
 }
 
@@ -31,4 +32,16 @@ export async function journal(templeId, { page, pageSize }, book = 'TEMPLE') {
     prisma.journalEntry.count({ where: { templeId, book } }),
   ]);
   return { data: rows.map((r) => ({ ...r, date: fromDate(r.date) })), meta: { page, pageSize, total } };
+}
+
+/** Cheque or UPI numbers noted where each entry began, to match against the statement. */
+export async function referencesOf(templeId, entries) {
+  const sources = [['voucher', 'voucher', 'referenceNo'], ['receipt', 'receipt', 'reference'], ['payment', 'payment', 'reference'], ['hundi_digital', 'hundiDigital', 'reference']];
+  const found = await Promise.all(sources.map(async ([type, model, field]) => {
+    const ids = entries.filter((e) => e.sourceType === type).map((e) => e.sourceId);
+    if (!ids.length) return [];
+    const rows = await prisma[model].findMany({ where: { templeId, id: { in: ids } }, select: { id: true, [field]: true } });
+    return rows.map((r) => [r.id, r[field]]);
+  }));
+  return new Map(found.flat());
 }

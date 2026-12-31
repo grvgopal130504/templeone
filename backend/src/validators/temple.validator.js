@@ -122,6 +122,17 @@ export const userCreateSchema = z.strictObject({
   password: newPassword,
   organisationId: z.uuid().optional(),
   orgAdmin: z.boolean().default(false),
+  phone: optional(z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number')),
+  designation: optional(z.string().trim().max(100)),
 });
-export const userUpdateSchema = z.strictObject({ isActive: z.boolean() });
+// The email is the sign-in name and stays as it is.
+export const userUpdateSchema = z
+  .strictObject({
+    isActive: z.boolean(),
+    fullName: text(150),
+    phone: optional(z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number')),
+    designation: optional(z.string().trim().max(100)),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 export const userPasswordSchema = z.strictObject({ password: newPassword });

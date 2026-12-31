@@ -16,6 +16,8 @@ import { categorySchema, vendorSchema } from '@/validations/expenses';
 
 const STATUSES = ['DRAFT', 'SUBMITTED', 'APPROVED', 'PAID', 'REJECTED', 'CANCELLED'];
 
+const lastFour = (value) => `••••${value.slice(-4)}`;
+
 function List({ temple }) {
   const { t, lang } = usePreferences();
   const [filter, setFilter] = useState({ q: '', status: '', from: '', to: '', page: 1 });
@@ -112,13 +114,28 @@ function Screen({ temple, can }) {
         ['exp.vendors', () => (
           <Lookup key="vendors" temple={temple} can={can} path="vendors" addKey="exp.addVendor" schema={vendorSchema}
             columns={[
-              ['exp.vendor', (r) => <>{r.name}<span className="block text-muted">{r.address}</span></>],
+              ['exp.vendor', (r) => <>{r.name}<span className="block text-muted">{[r.serviceType, r.address].filter(Boolean).join(' · ')}</span></>],
               ['pay.kind', (r) => t(`payee.${r.kind}`)],
-              ['field.phone', (r) => r.phone],
-              ['exp.gstin', (r) => r.gstin],
+              ['org.contact', (r) => <>{r.contactPerson || '—'}<span className="block text-muted">{[r.phone, r.email].filter(Boolean).join(' · ')}</span></>],
+              ['exp.gstin', (r) => <>{r.gstin || '—'}{r.pan && <span className="block text-muted">PAN {lastFour(r.pan)}</span>}</>],
+              ['vendor.payTo', (r) => <>{r.accountNumber ? [r.bankName, lastFour(r.accountNumber), r.ifsc].filter(Boolean).join(' · ') : '—'}<span className="block text-muted">{r.upiId}</span></>],
               ['exp.outstanding', (r) => formatINR(r.outstanding)],
             ]}
-            fields={[{ name: 'name', label: 'exp.vendor' }, { name: 'kind', label: 'pay.kind', options: ['SUPPLIER', 'PRIEST', 'EMPLOYEE'].map((k) => [k, t(`payee.${k}`)]) }, { name: 'phone', label: 'field.phone' }, { name: 'gstin', label: 'exp.gstin' }, { name: 'address', label: 'field.address', wide: true }]}
+            fields={[
+              { name: 'name', label: 'exp.vendor', required: true },
+              { name: 'kind', label: 'pay.kind', required: true, options: ['SUPPLIER', 'PRIEST', 'EMPLOYEE'].map((k) => [k, t(`payee.${k}`)]) },
+              { name: 'serviceType', label: 'vendor.service' },
+              { name: 'contactPerson', label: 'org.contact' },
+              { name: 'phone', label: 'field.phone', type: 'tel' },
+              { name: 'email', label: 'field.email', type: 'email' },
+              { name: 'gstin', label: 'exp.gstin' },
+              { name: 'pan', label: 'vendor.pan' },
+              { name: 'bankName', label: 'vendor.bank' },
+              { name: 'accountNumber', label: 'vendor.account' },
+              { name: 'ifsc', label: 'bank.ifsc' },
+              { name: 'upiId', label: 'bank.upiId' },
+              { name: 'address', label: 'field.address', wide: true },
+            ]}
           />
         )],
         ['exp.categories', () => (

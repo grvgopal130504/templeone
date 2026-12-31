@@ -12,7 +12,8 @@ import { useFetch } from '@/hooks/useFetch';
 import { api, download, errorKey } from '@/services/api';
 import { todayIST } from '@/utils/date';
 import { formatDate, formatINR } from '@/utils/format';
-import { bidSchema, closeSchema, collectSchema, dateSchema, prizeSchema, reasonSchema, settleSchema } from '@/validations/chit';
+import { groupDetailFields } from '@/modules/chitFields';
+import { groupEditSchema, nomineeSchema, bidSchema, closeSchema, collectSchema, dateSchema, prizeSchema, reasonSchema, settleSchema } from '@/validations/chit';
 
 function Detail({ temple, can }) {
   const { t } = usePreferences();
@@ -25,7 +26,7 @@ function Detail({ temple, can }) {
 
   const done = () => { setDialog(null); setError(null); state.reload(); };
   const run = (work) => { setError(null); work().then(done).catch((e) => setError(errorKey(e))); };
-  const form = (title, path, schema, fields, values, note) => setDialog({ form: { title, path, schema, fields, values, note } });
+  const form = (title, path, schema, fields, values, note, method) => setDialog({ form: { title, path, schema, fields, values, note, method } });
 
   /** Fields shared by every movement of money. */
   const money = [
@@ -47,6 +48,11 @@ function Detail({ temple, can }) {
           <>
             <PageHeader title={`${g.code} - ${g.name} · ${t(`gstatus.${g.status}`)}`}>
               <Link to="/chit" className="inline-flex h-10 items-center px-2 text-sm underline">{t('nav.chit')}</Link>
+              {g.status !== 'CANCELLED' && can('chit:manage') && (
+                <Button variant="outline" onClick={() => form('chit.editGroup', `groups/${id}`, groupEditSchema,
+                  [{ name: 'name', label: 'chit.groupName', wide: true, required: true }, ...groupDetailFields],
+                  Object.fromEntries(['name', ...groupDetailFields.map((f) => f.name)].map((k) => [k, String(g[k] ?? '')])), undefined, 'patch')}>{t('chit.editGroup')}</Button>
+              )}
               {g.status === 'FORMING' && can('chit:manage') && (
                 <>
                   <Button disabled={g.members.length !== g.tickets} onClick={() => setDialog({ confirm: 'chit.start', path: `groups/${id}/activate` })}>{t('chit.start')}</Button>
@@ -65,6 +71,17 @@ function Detail({ temple, can }) {
               {t('chit.value')} {formatINR(g.chitValue)} · {t('chit.instalment')} {formatINR(g.instalment)} · {t('chit.commission')} {formatINR(g.commission)} · {t('chit.maxDiscount')} {formatINR(g.maxDiscount)} · {t(`dividend.${g.dividendMethod}`)}
             </p>
 
+            <p className="text-sm text-muted">
+              {[
+                g.foremanName && `${t('chit.foreman')}: ${g.foremanName}`,
+                g.auctionDay && `${t('chit.auctionDay')}: ${g.auctionDay}`,
+                g.auctionPlace,
+                g.registrationNumber && `${t('chit.regNumber')}: ${g.registrationNumber}`,
+                g.registrationDate && formatDate(g.registrationDate),
+                g.remarks,
+              ].filter(Boolean).join(' · ')}
+            </p>
+
             {g.status === 'FORMING' && can('chit:manage') && g.members.length < g.tickets && (
               <Card><MemberPicker templeId={temple.id} label="chit.addTicket" onPick={(m) => run(() => api.post(`${base}/groups/${id}/tickets`, { memberId: m.id }))} /></Card>
             )}
@@ -73,7 +90,7 @@ function Detail({ temple, can }) {
               <h2 className="font-semibold">{t('chit.tickets')} ({g.members.length}/{g.tickets})</h2>
               <DataTable rows={g.members} columns={[
                 ['chit.ticketNo', (m) => m.ticketNo],
-                ['member.name', (m) => <>{m.name}<span className="block text-muted">{m.memberCode}</span></>],
+                ['member.name', (m) => <>{m.name}<span className="block text-muted">{m.memberCode}</span>{m.nomineeName && <span className="block text-muted">{t('chit.nominee')}: {[m.nomineeName, m.nomineeRelation, m.nomineePhone].filter(Boolean).join(' · ')}</span>}</>],
                 ['chit.wonMonth', (m) => m.wonMonth],
                 ['chit.dividends', (m) => formatINR(m.dividends)],
                 ['plan.paid', (m) => formatINR(m.paid)],
@@ -83,6 +100,11 @@ function Detail({ temple, can }) {
                     {can('chit:collect') && m.outstanding !== '0' && (
                       <Button variant="outline" onClick={() => form('chit.collect', `tickets/${m.id}/payments`, collectSchema,
                         [{ name: 'amount', label: 'pay.amount' }, ...money], { ...paying, amount: m.outstanding, key: crypto.randomUUID() }, `${m.ticketNo} - ${m.name}`)}>{t('plan.collect')}</Button>
+                    )}
+                    {g.status !== 'CANCELLED' && can('chit:manage') && (
+                      <Button variant="ghost" onClick={() => form('chit.nominee', `tickets/${m.id}`, nomineeSchema,
+                        [{ name: 'nomineeName', label: 'chit.nomineeName' }, { name: 'nomineeRelation', label: 'chit.relation' }, { name: 'nomineePhone', label: 'field.phone', type: 'tel' }],
+                        { nomineeName: m.nomineeName ?? '', nomineeRelation: m.nomineeRelation ?? '', nomineePhone: m.nomineePhone ?? '' }, `${m.ticketNo} - ${m.name}`, 'patch')}>{t('chit.nominee')}</Button>
                     )}
                     {g.status === 'FORMING' && can('chit:manage') && <Button variant="ghost" onClick={() => run(() => api.delete(`${base}/tickets/${m.id}`))}>{t('common.remove')}</Button>}
                   </div>
@@ -147,7 +169,7 @@ function Detail({ temple, can }) {
               <FormDialog title={dialog.form.title} onClose={() => setDialog(null)} schema={dialog.form.schema} fields={dialog.form.fields} values={dialog.form.values}
                 onSubmit={async (values) => {
                   const key = dialog.form.values?.key;
-                  await api.post(`${base}/${dialog.form.path}`, key ? { ...values, idempotencyKey: key } : values);
+                  await api[dialog.form.method ?? 'post'](`${base}/${dialog.form.path}`, key ? { ...values, idempotencyKey: key } : values);
                   done();
                 }}>
                 {dialog.form.note && <p className="text-sm">{dialog.form.note}</p>}

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { CashCounts, Reconciliation, Years } from '@/modules/accounting/Banking';
 import Vouchers from '@/modules/accounting/Vouchers';
 import FormDialog from '@/components/FormDialog';
-import { Button } from '@/components/ui';
-import { api } from '@/services/api';
+import { Alert, Button } from '@/components/ui';
+import { api, errorKey } from '@/services/api';
 import { accountEditSchema, accountSchema } from '@/validations/accounting';
 import DataTable from '@/components/DataTable';
 import { Loaded, PageHeader } from '@/components/Page';
@@ -18,32 +18,43 @@ function Balances({ temple, can }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const list = useFetch(`/temples/${temple.id}/accounts`);
+  const [error, setError] = useState(null);
+  const toggle = (r) => api.patch(`/temples/${temple.id}/accounts/${r.id}`, { name: r.name, nameTa: r.nameTa ?? '', description: r.description ?? '', isActive: !r.isActive })
+    .then(() => { setError(null); list.reload(); }).catch((e) => setError(errorKey(e)));
   return (
     <>
     {can('account:manage') && <div className="flex justify-end"><Button onClick={() => setAdding(true)}>{t('acc.add')}</Button></div>}
+    {error && <Alert>{t(error)}</Alert>}
     <Loaded state={list}>
       {(rows) => (
         <DataTable rows={rows} columns={[
-          ['acc.account', (r) => <>{r.code.includes('-') ? '' : `${r.code} · `}{lang === 'ta' && r.nameTa ? r.nameTa : r.name}</>],
+          ['acc.account', (r) => <>{r.code.includes('-') ? '' : `${r.code} · `}{lang === 'ta' && r.nameTa ? r.nameTa : r.name}{!r.isActive && ` (${t('common.inactive')})`}<span className="block text-muted">{r.description}</span></>],
+          ['vch.type', (r) => <>{t(`atype.${r.type}`)}<span className="block text-muted">{t(r.isSystem ? 'acc.system' : 'acc.custom')}</span></>],
           ['acc.debit', (r) => formatINR(r.debit)],
           ['acc.credit', (r) => formatINR(r.credit)],
           ['acc.balance', (r) => <strong>{formatINR(r.balance)}</strong>],
-          ...(can('account:manage') ? [['common.actions', (r) => <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>]] : []),
+          ...(can('account:manage') ? [['common.actions', (r) => (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setEditing(r)}>{t('common.edit')}</Button>
+              {!r.isSystem && <Button variant="ghost" onClick={() => toggle(r)}>{t(r.isActive ? 'acc.deactivate' : 'acc.activate')}</Button>}
+            </div>
+          )]] : []),
         ]} />
       )}
     </Loaded>
     {editing && (
-      <FormDialog title="acc.edit" onClose={() => setEditing(null)} schema={accountEditSchema} values={{ name: editing.name, nameTa: editing.nameTa ?? '' }}
-        fields={[{ name: 'name', label: 'member.name' }, { name: 'nameTa', label: 'temple.nameTa' }]}
+      <FormDialog title="acc.edit" onClose={() => setEditing(null)} schema={accountEditSchema} values={{ name: editing.name, nameTa: editing.nameTa ?? '', description: editing.description ?? '' }}
+        fields={[{ name: 'name', label: 'member.name', required: true }, { name: 'nameTa', label: 'temple.nameTa' }, { name: 'description', label: 'acc.description', wide: true }]}
         onSubmit={async (values) => { await api.patch(`/temples/${temple.id}/accounts/${editing.id}`, values); setEditing(null); list.reload(); }} />
     )}
     {adding && (
       <FormDialog title="acc.add" onClose={() => setAdding(false)} schema={accountSchema} values={{ type: 'EXPENSE' }}
         fields={[
-          { name: 'code', label: 'acc.code' },
-          { name: 'type', label: 'vch.type', options: ['ASSET', 'LIABILITY', 'INCOME', 'EXPENSE', 'EQUITY'].map((v) => [v, t(`atype.${v}`)]) },
-          { name: 'name', label: 'member.name' },
+          { name: 'code', label: 'acc.code', required: true },
+          { name: 'type', label: 'vch.type', required: true, options: ['ASSET', 'LIABILITY', 'INCOME', 'EXPENSE', 'EQUITY'].map((v) => [v, t(`atype.${v}`)]) },
+          { name: 'name', label: 'member.name', required: true },
           { name: 'nameTa', label: 'temple.nameTa' },
+          { name: 'description', label: 'acc.description', wide: true },
         ]}
         onSubmit={async (values) => { await api.post(`/temples/${temple.id}/accounts`, values); setAdding(false); list.reload(); }} />
     )}

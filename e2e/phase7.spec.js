@@ -30,8 +30,9 @@ test('opening balance voucher approved by a second person shows in the books', a
   await a.save();
 
   await a.nav('Reports');
-  await page.getByLabel('Report').selectOption('balance-sheet');
+  await page.getByRole('link', { name: /^Balance sheet/ }).click();
   await expect(page.getByRole('row', { name: /Total assets/ })).toContainText('₹25,000.00');
-  await page.getByLabel('Report').selectOption('cash-book');
+  await page.getByRole('link', { name: 'All reports' }).click();
+  await page.getByRole('link', { name: /^Cash book/ }).click();
   await expect(page.getByRole('row', { name: /Balances on hand/ })).toContainText('₹25,000.00');
 });

@@ -22,14 +22,18 @@ export async function listCategories(templeId) {
   return prisma.expenseCategory.findMany({ where: { templeId }, orderBy: { name: 'asc' } });
 }
 
-export async function listVendors(templeId) {
+const lastFour = (value) => (value ? `••••••${value.slice(-4)}` : value);
+/** Bank account and PAN in full only for those who maintain vendors. */
+const maskVendor = (v) => ({ ...v, accountNumber: lastFour(v.accountNumber), pan: lastFour(v.pan) });
+
+export async function listVendors(templeId, full = false) {
   const [vendors, owed] = await Promise.all([
     prisma.vendor.findMany({ where: { templeId }, orderBy: { name: 'asc' } }),
     prisma.expense.groupBy({ by: ['vendorId'], where: { templeId, status: 'APPROVED' }, _sum: { amount: true, paidAmount: true } }),
   ]);
   return vendors.map((v) => {
     const s = owed.find((x) => x.vendorId === v.id)?._sum;
-    return { ...v, outstanding: s ? s.amount.minus(s.paidAmount) : '0' };
+    return { ...(full ? v : maskVendor(v)), outstanding: s ? s.amount.minus(s.paidAmount) : '0' };
   });
 }
 
@@ -42,11 +46,14 @@ export async function saveLookup(req, model, id) {
       const before = id ? await tx[model].findFirst({ where: { id, templeId } }) : null;
       if (id && !before) throw notFoundError(model === 'vendor' ? 'Vendor' : 'Category');
       const after = id ? await tx[model].update({ where: { id }, data: req.body }) : await tx[model].create({ data: { ...req.body, templeId } });
+      if (model === 'vendor' && after.accountNumber && !after.ifsc) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Enter the IFSC code of the account', [{ field: 'ifsc', message: 'Required' }]);
+      }
       // The category's ledger account carries the same name.
       if (id && model === 'expenseCategory') {
         await tx.account.updateMany({ where: { templeId, systemKey: `EXP:${id}` }, data: { name: after.name, nameTa: after.nameTa } });
       }
-      await record(tx, req, `${entity}.${id ? 'update' : 'create'}`, entity, after.id, before, after);
+      await record(tx, req, `${entity}.${id ? 'update' : 'create'}`, entity, after.id, before && model === 'vendor' ? maskVendor(before) : before, model === 'vendor' ? maskVendor(after) : after);
       return after;
     });
   } catch (error) {

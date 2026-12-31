@@ -10,5 +10,7 @@ export const newPassword = z
 
 export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(200) });
 export const forgotSchema = z.strictObject({ email });
-export const changePasswordSchema = z.strictObject({ currentPassword: z.string().min(1).max(200), password: newPassword });
+export const changePasswordSchema = z
+  .strictObject({ currentPassword: z.string().min(1).max(200), password: newPassword })
+  .refine((v) => v.password !== v.currentPassword, { path: ['password'], message: 'Choose a password different from the current one' });
 export const resetSchema = z.strictObject({ token: z.string().min(20).max(200), password: newPassword });

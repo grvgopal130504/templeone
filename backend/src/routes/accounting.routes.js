@@ -68,7 +68,7 @@ export function accountingRoutes(t) {
     if (format === 'json') return ok(res, result);
     await audit({ actorId: req.user.id, templeId: req.temple.id, action: 'report.export', entity: 'report', after: { report: req.params.key, format }, ipAddress: req.ip });
     const title = report.title[0];
-    const file = format === 'csv' ? toCsv(result) : format === 'xlsx' ? await toXlsx(result, title) : Buffer.from(await toPdf(result, req.temple, title));
+    const file = format === 'csv' ? toCsv(result) : format === 'xlsx' ? await toXlsx(result, title) : Buffer.from(await toPdf(result, req.temple, title, query));
     res.attachment(`${req.params.key}.${format}`);
     return res.send(file);
   });

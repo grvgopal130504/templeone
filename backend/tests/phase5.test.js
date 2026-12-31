@@ -178,3 +178,22 @@ describe('rules', () => {
     expect((await get('agent', '/chit/groups')).status).toBe(403);
   });
 });
+
+describe('group details and nominees', () => {
+  it('keeps registration details and a nominee without changing the money rules', async () => {
+    const scheme = await ok(post('treasurer', '/chit/schemes', { name: 'Details', chitValue: '30000', tickets: 3, commissionPercent: '5', maxDiscountPercent: '30', dividendMethod: 'CURRENT', roundingUnit: '1' }));
+    const g = await ok(post('treasurer', '/chit/groups', { schemeId: scheme.id, code: 'DTL', name: 'Details', startDate: DAY, foremanName: 'Mani', auctionDay: '5' }));
+    const patch = (path, body) => call('treasurer', 'patch', at(path), body);
+    expect((await patch(`/chit/groups/${g.id}`, { auctionDay: '31' })).status).toBe(400);
+    expect((await patch(`/chit/groups/${g.id}`, { chitValue: '1' })).status).toBe(400);
+    await ok(patch(`/chit/groups/${g.id}`, { registrationNumber: 'R-1', registrationDate: DAY, auctionDay: '' }));
+    const member = await prisma.member.findFirst({ where: { templeId: temple.id, status: 'ACTIVE' } });
+    const ticket = await ok(post('treasurer', `/chit/groups/${g.id}/tickets`, { memberId: member.id }));
+    expect((await patch(`/chit/tickets/${ticket.id}`, { nomineePhone: 'x' })).status).toBe(400);
+    await ok(patch(`/chit/tickets/${ticket.id}`, { nomineeName: 'Lakshmi', nomineeRelation: 'Spouse' }));
+    expect((await call('auditor', 'patch', at(`/chit/tickets/${ticket.id}`), { nomineeName: 'X' })).status).toBe(403);
+    const view = await ok(get('treasurer', `/chit/groups/${g.id}`));
+    expect(view).toMatchObject({ foremanName: 'Mani', auctionDay: null, registrationNumber: 'R-1', registrationDate: DAY, chitValue: '30000' });
+    expect(view.members[0]).toMatchObject({ nomineeName: 'Lakshmi', nomineeRelation: 'Spouse', nomineePhone: null });
+  });
+});

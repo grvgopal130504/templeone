@@ -27,7 +27,7 @@ export function Reconciliation({ temple, can }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t('pay.bank')} value={bankId} onChange={(e) => setBankId(e.target.value)}
+        <Field label={t('rec.account')} value={bankId} onChange={(e) => setBankId(e.target.value)}
           options={[['', t('common.select')], ...(banks.data ?? []).filter((b) => !b.isChit).map((b) => [b.id, `${b.bankName} ${b.accountNumber}`])]} />
         <Field label={t('rec.statementDate')} type="date" value={date} onChange={(e) => setDate(e.target.value || todayIST())} />
       </div>
@@ -44,6 +44,7 @@ export function Reconciliation({ temple, can }) {
               <DataTable rows={r.lines} columns={[
                 ['pay.date', (l) => formatDate(l.date)],
                 ['acc.narration', (l) => l.narration],
+                ['vch.refNo', (l) => l.reference],
                 ['acc.debit', (l) => formatINR(l.debit)],
                 ['acc.credit', (l) => formatINR(l.credit)],
                 ['rec.cleared', (l) => (manage
@@ -53,13 +54,20 @@ export function Reconciliation({ temple, can }) {
               ]} />
               {manage && <Button onClick={() => setSaving(true)}>{t('rec.save')}</Button>}
               <h2 className="font-semibold">{t('rec.history')}</h2>
-              <DataTable rows={r.history} columns={[['rec.statementDate', (h) => formatDate(h.statementDate)], ['rec.statement', (h) => formatINR(h.statementBalance)], ['rec.book', (h) => formatINR(h.bookBalance)]]} />
+              <DataTable rows={r.history} columns={[
+                ['rec.statementDate', (h) => <>{formatDate(h.statementDate)}<span className="block text-muted">{[h.statementRef, h.remarks].filter(Boolean).join(' · ')}</span></>],
+                ['rec.statement', (h) => formatINR(h.statementBalance)],
+                ['rec.book', (h) => formatINR(h.bookBalance)],
+                ['rec.notCredited', (h) => (h.notCredited === null ? '—' : formatINR(h.notCredited))],
+                ['rec.notPresented', (h) => (h.notPresented === null ? '—' : formatINR(h.notPresented))],
+                ['rec.by', (h) => h.reconciledBy],
+              ]} />
             </>
           )}
         </Loaded>
       )}
       {saving && (
-        <FormDialog title="rec.save" onClose={() => setSaving(false)} schema={statementSchema} fields={[{ name: 'statementBalance', label: 'rec.statement' }]}
+        <FormDialog title="rec.save" onClose={() => setSaving(false)} schema={statementSchema} fields={[{ name: 'statementBalance', label: 'rec.statement', required: true }, { name: 'statementRef', label: 'rec.statementRef' }, { name: 'remarks', label: 'pay.remarks', wide: true }]}
           onSubmit={async (values) => { await api.post(`${base}/reconciliation`, { ...values, bankAccountId: bankId, date }); setSaving(false); state.reload(); }} />
       )}
     </>

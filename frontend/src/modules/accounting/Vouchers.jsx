@@ -17,11 +17,11 @@ const blank = () => ({ accountId: '', debit: '', credit: '' });
 function VoucherDialog({ base, onClose, onSaved }) {
   const { t, lang } = usePreferences();
   const accounts = useFetch(`${base}/accounts`);
-  const [form, setForm] = useState({ type: 'RECEIPT', date: todayIST(), narration: '', lines: [blank(), blank()] });
+  const [form, setForm] = useState({ type: 'RECEIPT', date: todayIST(), narration: '', partyName: '', referenceNo: '', referenceDate: '', lines: [blank(), blank()] });
   const [error, setError] = useState(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const setLine = (i, patch) => set({ lines: form.lines.map((l, j) => (i === j ? { ...l, ...patch } : l)) });
-  const options = [['', t('common.select')], ...(accounts.data ?? []).map((a) => [a.id, (lang === 'ta' && a.nameTa) || a.name])];
+  const options = [['', t('common.select')], ...(accounts.data ?? []).filter((a) => a.isActive).map((a) => [a.id, (lang === 'ta' && a.nameTa) || a.name])];
 
   const save = async (e) => {
     e.preventDefault();
@@ -40,6 +40,11 @@ function VoucherDialog({ base, onClose, onSaved }) {
           <Field label={t('pay.date')} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
         </div>
         <Field label={t('acc.narration')} value={form.narration} onChange={(e) => set({ narration: e.target.value })} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t('vch.party')} value={form.partyName} maxLength={150} onChange={(e) => set({ partyName: e.target.value })} />
+          <Field label={t('vch.refNo')} value={form.referenceNo} maxLength={60} onChange={(e) => set({ referenceNo: e.target.value })} />
+          <Field label={t('vch.refDate')} type="date" value={form.referenceDate} onChange={(e) => set({ referenceDate: e.target.value })} />
+        </div>
         <p className="text-sm text-muted">{t(`vhint.${form.type}`)}</p>
         {form.lines.map((line, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_8rem_8rem]">
@@ -81,11 +86,19 @@ export default function Vouchers({ temple, can }) {
             ['acc.narration', (v) => (
               <>
                 {v.narration}
+                <span className="block text-muted">{[v.partyName, v.referenceNo, v.referenceDate && formatDate(v.referenceDate)].filter(Boolean).join(' · ')}</span>
                 {v.lines.map((l, i) => <span key={i} className="block text-muted">{(lang === 'ta' && l.nameTa) || l.name} · {l.debit ? `${t('acc.debit')} ${formatINR(l.debit)}` : `${t('acc.credit')} ${formatINR(l.credit)}`}</span>)}
               </>
             )],
             ['pay.amount', (v) => formatINR(v.amount)],
-            ['common.status', (v) => t(`vstatus.${v.status}`)],
+            ['common.status', (v) => (
+              <>
+                {t(`vstatus.${v.status}`)}
+                {v.enteredBy && <span className="block text-muted">{t('vch.enteredBy')}: {v.enteredBy}</span>}
+                {v.approvedByName && <span className="block text-muted">{t('vch.approvedBy')}: {v.approvedByName}</span>}
+                {v.reason && <span className="block text-muted">{t('col.reason')}: {v.reason}</span>}
+              </>
+            )],
             ['common.actions', (v) => (
               <div className="flex flex-wrap gap-2">
                 {v.status === 'DRAFT' && can('voucher:approve') && <Button onClick={() => approve(v)}>{t('exp.approve')}</Button>}

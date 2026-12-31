@@ -210,6 +210,20 @@ describe('budgets', () => {
     // Changing figures withdraws the approval.
     expect((await call('accountant', 'put', at('/budgets'), { date: DAY, lines })).body.data.status).toBe('DRAFT');
   });
+
+  it('records notes and the resolution that approved the budget, and clears it on change', async () => {
+    const lines = [{ categoryId: pooja.id, amount: '60000', note: 'Extra festival days' }];
+    const saved = (await call('treasurer', 'put', at('/budgets'), { date: DAY, lines, remarks: 'Revised' })).body.data;
+    const read = async () => (await get('committee', '/budgets')).body.data;
+    expect((await post('trustee', `/budgets/${saved.id}/approve`, { resolutionDate: '2999-01-01' })).status).toBe(400);
+    expect((await post('trustee', `/budgets/${saved.id}/approve`, { resolutionNumber: 'RES-7', resolutionDate: DAY })).status).toBe(200);
+    let view = await read();
+    expect(view.budget).toMatchObject({ remarks: 'Revised', resolutionNumber: 'RES-7', resolutionDate: DAY });
+    expect(view.lines.find((l) => l.categoryId === pooja.id)).toMatchObject({ note: 'Extra festival days', lastYear: '0' });
+    await call('treasurer', 'put', at('/budgets'), { date: DAY, lines });
+    view = await read();
+    expect(view.budget).toMatchObject({ remarks: null, resolutionNumber: null, resolutionDate: null });
+  });
 });
 
 describe('permissions and isolation', () => {

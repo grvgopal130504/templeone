@@ -44,8 +44,10 @@ model User {
   email               String               @unique
   fullName            String               @map("full_name")
   phone               String?
+  designation         String?
   passwordHash        String               @map("password_hash")
   mustChangePassword  Boolean              @default(false) @map("must_change_password")
+  passwordChangedAt   DateTime?            @map("password_changed_at") @db.Timestamptz(3)
   isActive            Boolean              @default(true) @map("is_active")
   failedLoginCount    Int                  @default(0) @map("failed_login_count")
   lockedUntil         DateTime?            @map("locked_until") @db.Timestamptz(3)
@@ -422,6 +424,8 @@ model Account {
   temple    Temple             @relation(fields: [templeId], references: [id])
   lines     JournalEntryLine[]
   book String @default("TEMPLE")
+  description String?
+  isActive    Boolean @default(true) @map("is_active")
 
   @@unique([templeId, systemKey])
   @@unique([templeId, code])
@@ -793,6 +797,14 @@ model Vendor {
   address  String?
   gstin    String?
   kind     String    @default("SUPPLIER")
+  contactPerson String? @map("contact_person")
+  email         String?
+  serviceType   String? @map("service_type")
+  pan           String?
+  bankName      String? @map("bank_name")
+  accountNumber String? @map("account_number")
+  ifsc          String?
+  upiId         String? @map("upi_id")
   isActive Boolean   @default(true) @map("is_active")
   temple   Temple    @relation(fields: [templeId], references: [id])
   expenses Expense[]
@@ -907,6 +919,9 @@ model Budget {
   financialYearId String        @unique @map("financial_year_id") @db.Uuid
   status          String        @default("DRAFT")
   updatedBy       String        @map("updated_by") @db.Uuid
+  remarks          String?
+  resolutionNumber String?   @map("resolution_number")
+  resolutionDate   DateTime? @map("resolution_date") @db.Date
   approvedBy      String?       @map("approved_by") @db.Uuid
   approvedAt      DateTime?     @map("approved_at") @db.Timestamptz(3)
   temple          Temple        @relation(fields: [templeId], references: [id])
@@ -925,6 +940,7 @@ model BudgetLine {
   budgetId   String          @map("budget_id") @db.Uuid
   categoryId String          @map("category_id") @db.Uuid
   amount     Decimal         @db.Decimal(18, 2)
+  note       String?
   budget     Budget          @relation(fields: [budgetId, templeId], references: [id, templeId])
   category   ExpenseCategory @relation(fields: [categoryId, templeId], references: [id, templeId])
 
@@ -967,6 +983,12 @@ model ChitGroup {
   dividendMethod     String  @map("dividend_method")
   roundingUnit       Decimal @map("rounding_unit") @db.Decimal(18, 2)
   startDate DateTime      @map("start_date") @db.Date
+  registrationNumber String?   @map("registration_number")
+  registrationDate   DateTime? @map("registration_date") @db.Date
+  foremanName        String?   @map("foreman_name")
+  auctionDay         Int?      @map("auction_day")
+  auctionPlace       String?   @map("auction_place")
+  remarks            String?
   status    String        @default("FORMING")
   scheme    ChitScheme    @relation(fields: [schemeId, templeId], references: [id, templeId])
   members   ChitMember[]
@@ -986,6 +1008,9 @@ model ChitMember {
   groupId  String             @map("group_id") @db.Uuid
   ticketNo Int                @map("ticket_no")
   memberId String             @map("member_id") @db.Uuid
+  nomineeName     String? @map("nominee_name")
+  nomineeRelation String? @map("nominee_relation")
+  nomineePhone    String? @map("nominee_phone")
   group    ChitGroup          @relation(fields: [groupId, templeId], references: [id, templeId])
   member   Member             @relation(fields: [memberId], references: [id])
   dues     ChitContribution[]
@@ -1130,6 +1155,12 @@ model Festival {
   sponsors  Sponsor[]
   volunteers Volunteer[]
   events    TempleEvent[]
+  venue            String?
+  coordinatorName  String? @map("coordinator_name")
+  coordinatorPhone String? @map("coordinator_phone")
+  expectedDevotees Int?    @map("expected_devotees")
+  permissionNumber String? @map("permission_number")
+
 
   @@unique([id, templeId])
   @@index([templeId, startDate])
@@ -1161,6 +1192,8 @@ model Sponsor {
   phone   String?
   pledged Decimal @db.Decimal(18, 2)
   notes   String?
+  item String?
+
 
   @@unique([id, templeId])
   @@map("sponsors")
@@ -1176,6 +1209,8 @@ model Volunteer {
   name  String
   phone String?
   duty  String
+  shift String?
+
 
   @@map("volunteers")
 }
@@ -1193,6 +1228,8 @@ model TempleEvent {
   startTime  String?   @map("start_time")
   venue      String?
   notes      String?
+  inCharge String? @map("in_charge")
+
 
   @@index([templeId, date])
   @@map("events")
@@ -1207,6 +1244,9 @@ model Voucher {
   type           String
   date           DateTime @db.Date
   narration      String
+  partyName      String?   @map("party_name")
+  referenceNo    String?   @map("reference_no")
+  referenceDate  DateTime? @map("reference_date") @db.Date
   lines          Json
   status         String   @default("DRAFT")
   createdBy      String   @map("created_by") @db.Uuid
@@ -1241,6 +1281,10 @@ model BankReconciliation {
   statementDate    DateTime @map("statement_date") @db.Date
   statementBalance Decimal  @map("statement_balance") @db.Decimal(18, 2)
   bookBalance      Decimal  @map("book_balance") @db.Decimal(18, 2)
+  statementRef     String?  @map("statement_ref")
+  remarks          String?
+  notCredited      Decimal? @map("not_credited") @db.Decimal(18, 2)
+  notPresented     Decimal? @map("not_presented") @db.Decimal(18, 2)
   createdBy        String   @map("created_by") @db.Uuid
 
   @@index([templeId, bankAccountId, statementDate])

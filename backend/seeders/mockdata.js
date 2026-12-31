@@ -100,7 +100,7 @@ try {
   ]) {
     const email = `${who}@mock.nexora.com`;
     await post('admin', '/users', { email, role, fullName, password: PASSWORD, phone: '9840055555', note: 'Sample access', ...(role === 'AUDITOR' && { validUntil: '2030-03-31' }) });
-    await prisma.user.update({ where: { email }, data: { mustChangePassword: false } });
+    await prisma.user.update({ where: { email }, data: { mustChangePassword: false, designation: fullName.replace('Mock ', '') } });
     await signIn(who, email, PASSWORD);
   }
 
@@ -138,15 +138,17 @@ try {
   }
 
   console.log('Accounts and vouchers…');
-  for (const [code, name, type] of [
-    ['4900', 'Hall Rent', 'INCOME'], ['4910', 'Prasadam Sales', 'INCOME'], ['5900', 'Cleaning Charges', 'EXPENSE'],
-    ['5910', 'Printing and Stationery', 'EXPENSE'], ['2900', 'Caution Deposits', 'LIABILITY'],
-  ]) await post('treasurer', '/accounts', { code, name, type });
+  for (const [code, name, type, description] of [
+    ['4900', 'Hall Rent', 'INCOME', 'Marriage hall and community hall rent'], ['4910', 'Prasadam Sales', 'INCOME', 'Counter sale of prasadam'],
+    ['5900', 'Cleaning Charges', 'EXPENSE', 'Temple premises and tank cleaning'], ['5910', 'Printing and Stationery', 'EXPENSE', 'Notices, receipt books and stationery'],
+    ['2900', 'Caution Deposits', 'LIABILITY', 'Refundable deposits held for hall bookings'],
+  ]) await post('treasurer', '/accounts', { code, name, type, description });
   const accounts = await get('accountant', '/accounts');
   const named = (name) => accounts.find((a) => a.name === name).id;
   const ledgerOf = (b) => accounts.find((a) => a.name.startsWith(b.bankName) && a.name.endsWith(b.accountNumber.slice(-4))).id;
   const voucher = async (type, date, narration, debit, credit, amount, approve = true) => {
-    const v = await post('accountant', '/vouchers', { type, date, narration, lines: [{ accountId: debit, debit: amount }, { accountId: credit, credit: amount }] });
+    const party = { RECEIPT: 'S. Murugan', PAYMENT: 'Sri Cleaning Services', CONTRA: 'Temple cashier', JOURNAL: 'Ganesh Printers' }[type];
+    const v = await post('accountant', '/vouchers', { type, date, narration, partyName: party, referenceNo: `REF-${type.slice(0, 3)}-${amount}`, referenceDate: date, lines: [{ accountId: debit, debit: amount }, { accountId: credit, credit: amount }] });
     if (approve) await post('trustee', `/vouchers/${v.id}/approve`);
   };
   const opening = await post('accountant', '/vouchers', {
@@ -196,26 +198,27 @@ try {
     ['Pongal Festival', 'பொங்கல் விழா', 16], ['Thai Poosam', 'தைப்பூசம்', 30],
   ].entries()) {
     const date = ahead(days);
-    const festival = await post('treasurer', '/festivals', { name, nameTa, startDate: date, endDate: date });
+    const festival = await post('treasurer', '/festivals', { name, nameTa, startDate: date, endDate: date, venue: 'Temple premises', coordinatorName: members[i].name, coordinatorPhone: `960000000${i}`, expectedDevotees: 500 + i * 250, permissionNumber: `PERM/${i + 1}/2026` });
     festivals.push(festival);
     await put('treasurer', `/festivals/${festival.id}/budget`, { lines: [{ categoryId: category('Festival'), amount: String(15000 + i * 2000) }, { categoryId: category('Pooja'), amount: '5000' }] });
-    const sponsor = await post('treasurer', `/festivals/${festival.id}/sponsors`, { name: donors[i], pledged: String(8000 + i * 1000) });
-    await post('treasurer', `/festivals/${festival.id}/volunteers`, { name: members[i].name, duty: 'Annadanam' });
-    await post('treasurer', '/events', { festivalId: festival.id, name: `${name} procession`, date, startTime: '18:00', venue: 'Temple car street' });
+    const sponsor = await post('treasurer', `/festivals/${festival.id}/sponsors`, { name: donors[i], pledged: String(8000 + i * 1000), item: ['Flowers', 'Annadanam', 'Lighting', 'Music', 'Prasadam'][i] });
+    await post('treasurer', `/festivals/${festival.id}/volunteers`, { name: members[i].name, duty: 'Annadanam', shift: 'Morning' });
+    await post('treasurer', '/events', { festivalId: festival.id, name: `${name} procession`, date, startTime: '18:00', venue: 'Temple car street', inCharge: members[i].name });
     await gift({ amount: String(5000 + i * 500), donorName: donors[i], festivalId: festival.id, sponsorId: sponsor.id, date: ago(Math.max(0, 3 - i)) });
   }
 
   console.log('Vendors, expenses and budget…');
   const vendors = [];
   for (const [name, kind] of [['Murugan Flowers', 'SUPPLIER'], ['Sivachariyar Priest', 'PRIEST'], ['Kumaran Electricals', 'SUPPLIER'], ['Selvi (sweeper)', 'EMPLOYEE'], ['Annapoorna Stores', 'SUPPLIER']]) {
-    vendors.push(await post('accountant', '/vendors', { name, kind, phone: `9500000${String(vendors.length).padStart(3, '0')}` }));
+    vendors.push(await post('accountant', '/vendors', { name, kind, phone: `9500000${String(vendors.length).padStart(3, '0')}`, contactPerson: 'R. Mani', serviceType: ['Flowers', 'Pooja services', 'Electrical work', 'Cleaning', 'Provisions'][vendors.length], bankName: 'State Bank of India', accountNumber: `3000000000${vendors.length}`, ifsc: 'SBIN0001234', upiId: `vendor${vendors.length + 1}@oksbi` }));
   }
   await put('treasurer', '/budgets', {
     date: DAY,
     lines: [['Pooja', '6000'], ['Festival', '8000'], ['Maintenance', '7000'], ['Electricity', '6000'], ['Priest', '12000'], ['Staff', '9000'], ['Purchases', '7000']]
-      .map(([name, amount]) => ({ categoryId: category(name), amount })),
+      .map(([name, amount]) => ({ categoryId: category(name), amount, note: 'Based on last year and current rates' })),
+    remarks: 'Prepared for the committee meeting',
   });
-  await post('trustee', `/budgets/${(await get('trustee', '/budgets')).budget.id}/approve`);
+  await post('trustee', `/budgets/${(await get('trustee', '/budgets')).budget.id}/approve`, { resolutionNumber: 'RES-12', resolutionDate: DAY });
   // [category, vendor, what for, amount, months ago, how far it goes, festival]
   for (const [name, vendor, description, amount, n, until, festivalId] of [
     ['Pooja', 0, 'Daily flowers', '3500', 5, 'PAID'], ['Priest', 1, 'Monthly honorarium', '8000', 4, 'PAID'],
@@ -258,9 +261,12 @@ try {
   for (let i = 0; i < 5; i += 1) {
     const value = 25000 * (i + 1);
     const scheme = await post('treasurer', '/chit/schemes', { name: `Chit ${value.toLocaleString('en-IN')}`, chitValue: String(value), tickets: 5, commissionPercent: '5', maxDiscountPercent: '30', dividendMethod: 'CURRENT', roundingUnit: '1' });
-    const group = await post('treasurer', '/chit/groups', { schemeId: scheme.id, code: `CH${i + 1}`, name: `Group ${i + 1}`, startDate: ago(2) });
+    const group = await post('treasurer', '/chit/groups', { schemeId: scheme.id, code: `CH${i + 1}`, name: `Group ${i + 1}`, startDate: ago(2), foremanName: 'R. Subramanian', auctionDay: 10 + i, auctionPlace: 'Temple office', registrationNumber: `CHIT/MDU/${100 + i}`, registrationDate: ago(3), remarks: 'Auction after the evening pooja' });
     for (let m = 0; m < 5; m += 1) await post('treasurer', `/chit/groups/${group.id}/tickets`, { memberId: members[(i + m) % members.length].id });
     await post('treasurer', `/chit/groups/${group.id}/activate`);
+    for (const [n, ticket] of (await get('treasurer', `/chit/groups/${group.id}`)).members.entries()) {
+      await call('treasurer', 'PATCH', `${t}/chit/tickets/${ticket.id}`, { nomineeName: `Nominee ${n + 1}`, nomineeRelation: 'Spouse', nomineePhone: `970000000${n}` });
+    }
     const auction = await post('treasurer', `/chit/groups/${group.id}/auctions`, { date: ago(1) });
     const { members: tickets } = await get('treasurer', `/chit/groups/${group.id}`);
     await post('treasurer', `/chit/auctions/${auction.id}/bids`, { ticketId: tickets[0].id, discount: String(value * 0.1) });
@@ -285,7 +291,7 @@ try {
     // The latest entry is left uncleared, as on a real statement.
     for (const line of n === 0 ? open.slice(0, -1) : open) await put('accountant', `/reconciliation/lines/${line.id}`, { clearedOn: line.date });
     const { expected } = await get('accountant', at);
-    await post('accountant', '/reconciliation', { bankAccountId: bank.id, date, statementBalance: Number(expected).toFixed(2) });
+    await post('accountant', '/reconciliation', { bankAccountId: bank.id, date, statementBalance: Number(expected).toFixed(2), statementRef: `STMT-${date.slice(0, 7)}`, remarks: 'Matched with the bank passbook' });
   }
 
   // Count what each menu now shows; fewer than five is a failure.

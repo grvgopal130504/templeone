@@ -22,7 +22,8 @@ test('live dashboard figures and report download', async ({ page, request }) => 
   await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible();
 
   await a.nav('Reports');
-  await page.getByLabel('Report').selectOption('donations');
+  await page.getByRole('link', { name: /^Donations/ }).click();
+  await expect(page.getByRole('region', { name: 'Amount by fund' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Meena/ })).toContainText('₹1,250.00');
   for (const format of ['CSV', 'Excel', 'PDF']) {
     const file = page.waitForEvent('download');

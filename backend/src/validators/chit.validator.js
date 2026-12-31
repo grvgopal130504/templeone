@@ -15,7 +15,23 @@ export const schemeSchema = z.strictObject({
   roundingUnit: z.enum(['0.01', '1', '10']),
 });
 export const activeSchema = z.strictObject({ isActive: z.boolean() });
-export const groupSchema = z.strictObject({ schemeId: z.uuid(), code: z.string().trim().toUpperCase().pipe(text(20)), name: text(100), startDate: isoDate });
+// Registration and running details of a group. The money rules come from the scheme and never change.
+const optionalText = (max) => optional(z.string().trim().max(max));
+const groupDetails = {
+  registrationNumber: optionalText(60),
+  registrationDate: optional(businessDate),
+  foremanName: optionalText(150),
+  auctionDay: optional(z.coerce.number().int().min(1).max(28)),
+  auctionPlace: optionalText(150),
+  remarks: optionalText(300),
+};
+export const groupSchema = z.strictObject({ schemeId: z.uuid(), code: z.string().trim().toUpperCase().pipe(text(20)), name: text(100), startDate: isoDate, ...groupDetails });
+export const groupUpdateSchema = z.strictObject({ name: text(100), ...groupDetails }).partial();
+export const nomineeSchema = z.strictObject({
+  nomineeName: optionalText(150),
+  nomineeRelation: optionalText(60),
+  nomineePhone: optional(z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number')),
+});
 export const ticketSchema = z.strictObject({ memberId: z.uuid() });
 export const auctionSchema = z.strictObject({ date: businessDate });
 export const bidSchema = z.strictObject({ ticketId: z.uuid(), discount: amount });

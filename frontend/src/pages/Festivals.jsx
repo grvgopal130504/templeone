@@ -11,6 +11,7 @@ import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/services/api';
 import { todayIST } from '@/utils/date';
 import { formatDate, formatINR } from '@/utils/format';
+import { festivalFields } from '@/modules/festivalFields';
 import { eventSchema, festivalSchema } from '@/validations/festivals';
 
 function List({ temple }) {
@@ -21,6 +22,7 @@ function List({ temple }) {
       {(rows) => (
         <DataTable rows={rows} columns={[
           ['fest.festival', (r) => <Link className="underline" to={`/festivals/${r.id}`}>{r.name}</Link>],
+          ['fest.venue', (r) => <>{r.venue || '—'}<span className="block text-muted">{r.coordinatorName}</span></>],
           ['plan.start', (r) => `${formatDate(r.startDate)} – ${formatDate(r.endDate)}`],
           ['fest.income', (r) => formatINR(r.income)],
           ['fest.expense', (r) => formatINR(r.expense)],
@@ -64,6 +66,7 @@ function Calendar({ temple, can }) {
               ['fest.time', (e) => e.startTime],
               ['fest.event', (e) => e.name],
               ['fest.venue', (e) => e.venue],
+              ['fest.inCharge', (e) => e.inCharge],
               ...(manage
                 ? [['common.actions', (e) => (
                     <div className="flex gap-2">
@@ -77,13 +80,14 @@ function Calendar({ temple, can }) {
         )}
       </Loaded>
       {editing && (
-        <FormDialog title="fest.addEvent" onClose={() => setEditing(null)} schema={eventSchema} values={editing} onSubmit={save}
+        <FormDialog title={editing.id ? 'fest.editEvent' : 'fest.addEvent'} onClose={() => setEditing(null)} schema={eventSchema} values={editing} onSubmit={save}
           fields={[
-            { name: 'name', label: 'fest.event', wide: true },
+            { name: 'name', label: 'fest.event', wide: true, required: true },
             { name: 'festivalId', label: 'fest.festival', options: [['', t('common.none')], ...(festivals.data ?? []).map((f) => [f.id, f.name])], wide: true },
-            { name: 'date', label: 'pay.date', type: 'date' },
+            { name: 'date', label: 'pay.date', type: 'date', required: true },
             { name: 'startTime', label: 'fest.time', type: 'time' },
             { name: 'venue', label: 'fest.venue' },
+            { name: 'inCharge', label: 'fest.inCharge' },
             { name: 'notes', label: 'fest.notes', wide: true },
           ]}
         />
@@ -109,13 +113,7 @@ function Screen({ temple, can }) {
             setAdding(false);
             navigate(`/festivals/${data.data.id}`);
           }}
-          fields={[
-            { name: 'name', label: 'fest.festival' },
-            { name: 'nameTa', label: 'temple.nameTa' },
-            { name: 'startDate', label: 'plan.start', type: 'date' },
-            { name: 'endDate', label: 'plan.end', type: 'date' },
-            { name: 'notes', label: 'fest.notes', wide: true },
-          ]}
+          fields={festivalFields}
         />
       )}
     </>

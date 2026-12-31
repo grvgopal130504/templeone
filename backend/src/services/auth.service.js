@@ -25,6 +25,7 @@ export const publicUser = (u) => ({
   organisation: u.organisation ? { id: u.organisation.id, name: u.organisation.name } : null,
   roles: u.roles.map((r) => r.role.code),
   mustChangePassword: env.FORCE_PASSWORD_CHANGE && Boolean(u.mustChangePassword),
+  passwordChangedAt: u.passwordChangedAt ?? null,
   templeRoles: [...new Set((u.templeAccess ?? []).map((a) => a.role.code))],
 });
 
@@ -129,7 +130,7 @@ export async function changePassword(userId, { currentPassword, password }, ipAd
   return prisma.$transaction(async (tx) => {
     const updated = await tx.user.update({
       where: { id: userId },
-      data: { passwordHash, mustChangePassword: false, tokenVersion: { increment: 1 } },
+      data: { passwordHash, passwordChangedAt: new Date(), mustChangePassword: false, tokenVersion: { increment: 1 } },
       include: withRoles(),
     });
     await revokeAll(tx, { userId });
@@ -165,7 +166,7 @@ export async function resetPassword({ token, password }, ipAddress) {
     const { userId } = await tx.passwordResetToken.findUnique({ where: { tokenHash } });
     await tx.user.update({
       where: { id: userId },
-      data: { passwordHash, mustChangePassword: false, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+      data: { passwordHash, passwordChangedAt: new Date(), mustChangePassword: false, failedLoginCount: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
     });
     await revokeAll(tx, { userId });
     await audit({ actorId: userId, action: 'auth.password_reset', ipAddress }, tx);

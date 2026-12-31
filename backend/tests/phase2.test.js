@@ -146,6 +146,36 @@ describe('role permissions', () => {
   });
 });
 
+describe('user account details', () => {
+  it('edits name, phone and designation without ending the session or changing the email', async () => {
+    await call('orgA', 'post', at(templeA, '/users'), { email: 'detail@p2.local', role: 'TRUSTEE', fullName: 'Detail', password: PASSWORD });
+    await signIn('detail', 'detail@p2.local');
+    const { id } = await prisma.user.findUnique({ where: { email: 'detail@p2.local' } });
+    const patch = (body) => call('orgA', 'patch', `/users/${id}`, body);
+    expect((await patch({})).status).toBe(400);
+    expect((await patch({ phone: 'x' })).status).toBe(400);
+    expect((await patch({ email: 'other@p2.local' })).status).toBe(400);
+    expect((await patch({ fullName: 'Detail Kumar', phone: '9840012345', designation: 'Cashier' })).status).toBe(200);
+    expect((await call('detail', 'get', at(templeA))).status).toBe(200);
+    const row = (await call('orgA', 'get', '/users')).body.data.find((u) => u.id === id);
+    expect(row).toMatchObject({ fullName: 'Detail Kumar', phone: '9840012345', designation: 'Cashier', locked: false, mustChangePassword: true });
+    expect(row.temples.map((t) => t.role)).toEqual(['TRUSTEE']);
+    expect(row.passwordHash).toBeUndefined();
+  });
+});
+
+describe('password details', () => {
+  it('refuses the same password again and remembers when it was changed', async () => {
+    await call('orgA', 'post', at(templeA, '/users'), { email: 'pw@p2.local', role: 'TRUSTEE', fullName: 'Pw', password: PASSWORD });
+    await signIn('pw', 'pw@p2.local');
+    const change = (password) => call('pw', 'post', '/auth/change-password', { currentPassword: PASSWORD, password });
+    expect((await change(PASSWORD)).status).toBe(400);
+    const res = await change('Another-Pass-77');
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.passwordChangedAt).toBeTruthy();
+  });
+});
+
 describe('temples', () => {
   it('registers bank accounts, masks numbers and keeps them out of the audit log', async () => {
     const account = { bankName: 'Indian Bank', accountName: 'Temple A', accountNumber: '123456789012', ifsc: 'idib000a001', branch: 'Town', signatories: 'Trustee and Treasurer' };

@@ -111,7 +111,11 @@ export const userSchema = z.object({
   email: any.pipe(z.email('validation.email')),
   password,
   orgAdmin: z.boolean().optional(),
+  phone: z.string().trim().refine((v) => !v || /^\+?[0-9][0-9 -]{6,18}$/.test(v), 'validation.phone').optional(),
+  designation: z.string().trim().optional(),
 });
+export const userEditSchema = userSchema.pick({ fullName: true, phone: true, designation: true });
 export const changePasswordSchema = z
   .object({ currentPassword: z.string().min(1, 'validation.required'), password, confirm: z.string() })
-  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'validation.match' });
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'validation.match' })
+  .refine((v) => v.password !== v.currentPassword, { path: ['password'], message: 'validation.samePassword' });

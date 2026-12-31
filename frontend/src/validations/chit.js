@@ -11,7 +11,13 @@ export const schemeSchema = z.object({
   name: required, chitValue: amount, tickets: z.coerce.number().int().min(2, 'validation.required').max(100),
   commissionPercent: percent, maxDiscountPercent: percent, dividendMethod: required, roundingUnit: required,
 });
-export const groupSchema = z.object({ schemeId: required, code: required, name: required, startDate: required });
+const details = {
+  registrationNumber: any.optional(), registrationDate: any.optional(), foremanName: any.optional(), auctionPlace: any.optional(), remarks: any.optional(),
+  auctionDay: any.optional().refine((v) => !v || (/^\d{1,2}$/.test(v) && v >= 1 && v <= 28), 'validation.monthDay'),
+};
+export const groupSchema = z.object({ schemeId: required, code: required, name: required, startDate: required, ...details });
+export const groupEditSchema = z.object({ name: required, ...details });
+export const nomineeSchema = z.object({ nomineeName: any, nomineeRelation: any, nomineePhone: any.refine((v) => !v || /^\+?[0-9][0-9 -]{6,18}$/.test(v), 'validation.phone') });
 export const dateSchema = z.object({ date: required });
 export const bidSchema = z.object({ ticketId: required, discount: amount });
 export const closeSchema = z.object({ ticketId: any });
